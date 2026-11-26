@@ -1,1 +1,542 @@
-UPDATED
+/* =========================================================
+   APP — monta as seções a partir de data.js
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+const state = {
+  newsCat: "all",
+  agendaType: "all",
+  routeKey: "antes",
+  mapCats: new Set(Object.keys(PLACE_CATS)),
+  cart: store.get("cart", {})
+};
+
+const currentEdition = () => EDITIONS.find(e => e.current) || EDITIONS[0];
+
+/* ---------- utilidades de interface ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function shareLink(title, url) {
+  if (navigator.share) { navigator.share({ title, url }).catch(() => {}); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast(t("reader.copy"))).catch(() => prompt(title, url));
+}
+
+function openModal(html, cls = "") {
+  const m = $("#modal");
+  m.className = "modal " + cls;
+  $("#modalBody").innerHTML = html;
+  if (!m.open) m.showModal();
+  return m;
+}
+function closeModal() { const m = $("#modal"); if (m.open) m.close(); }
+
+function isMember() { return !!store.get("member", false); }
+
+function downloadEdition(ed) {
+  if (!ed || !ed.pdf) { toast(t("reader.noPdf")); return; }
+  if (ed.premium && !isMember()) {
+    openModal(`<div class="m-pad m-center"><svg class="ic ic-big"><use href="#i-lock"/></svg>
+      <h2 id="modalTitle">${t("paywall.title")}</h2><p>${t("paywall.text")}</p>
+      <a class="btn btn-primary" href="#assine" data-close-go>${t("paywall.cta")}</a></div>`);
+    if ($("#reader").open) $("#reader").close();
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = ed.pdf; a.download = ed.pdf.split("/").pop();
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- textos fixos ---------- */
+function applyStrings() {
+  document.documentElement.lang = LANG === "pt" ? "pt-BR" : "en";
+  $$("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $$("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $$("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  $$(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+}
+
+/* ---------- HERO ---------- */
+function renderHero() {
+  const ed = currentEdition();
+  $("#heroCoverArt").innerHTML = coverHTML(ed);
+  $("#heroCover").setAttribute("aria-label", `${t("hero.read")}: ${tx(ed.title)}`);
+  $("#heroEdMeta").textContent = `${t("arch.number")} ${ed.number}`;
+  $("#heroPdf").hidden = !ed.pdf;
+  const days = Math.ceil((new Date(CONFIG.carnavalStart) - new Date()) / 86400000);
+  $("#countdown").innerHTML = days > 0
+    ? `<b>${days}</b> <span>${t("hero.countdown")}</span>`
+    : `<span>${t("hero.countdownNow")}</span>`;
+}
+
+/* ---------- NOTÍCIAS ---------- */
+function chips(el, items, active, onPick) {
+  el.innerHTML = items.map(([k, label]) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === active}">${esc(label)}</button>`).join("");
+  $$(".chip", el).forEach(b => b.onclick = () => onPick(b.dataset.k));
+}
+
+function renderNews() {
+  const cats = [...new Set(ARTICLES.map(a => a.category))];
+  chips($("#newsFilters"), [["all", t("news.all")], ...cats.map(c => [c, tx(CATEGORIES[c])])], state.newsCat, k => { state.newsCat = k; renderNews(); });
+  const list = ARTICLES.filter(a => state.newsCat === "all" || a.category === state.newsCat);
+  $("#newsList").innerHTML = list.map((a, i) => `
+    <article class="story${i === 0 ? " story-lead" : ""}" style="--tone:${a.color}">
+      <a href="#materia/${a.slug}" class="story-link">
+        <div class="story-art" aria-hidden="true"><span>${esc(tx(CATEGORIES[a.category]))}</span></div>
+        <div class="story-text">
+          <p class="story-cat">${esc(tx(CATEGORIES[a.category]))}</p>
+          <h3>${esc(tx(a.title))}</h3>
+          <p class="story-sum">${esc(tx(a.summary))}</p>
+          <p class="story-meta">${fmtDate(a.date)}, ${a.readMin} ${t("news.min")}</p>
+        </div>
+      </a>
+    </article>`).join("");
+}
+
+function openArticle(slug) {
+  const a = ARTICLES.find(x => x.slug === slug); if (!a) return;
+  const comments = store.get("comments", {})[slug] || [];
+  const rating = store.get("ratings", {})[slug] || 0;
+  openModal(`
+    <article class="read" style="--tone:${a.color}">
+      <header class="read-head">
+        <p class="story-cat">${esc(tx(CATEGORIES[a.category]))}</p>
+        <h2 id="modalTitle">${esc(tx(a.title))}</h2>
+        <p class="read-lead">${esc(tx(a.summary))}</p>
+        <p class="story-meta">${t("article.by")} ${esc(a.author)}, ${fmtDate(a.date)}</p>
+      </header>
+      <div class="read-body">${tx(a.body).map(p => `<p>${esc(p)}</p>`).join("")}</div>
+      <div class="read-actions">
+        <button class="btn btn-ghost-dark" type="button" id="artShare"><svg class="ic"><use href="#i-share"/></svg>${t("article.share")}</button>
+      </div>
+      <section class="rate" aria-labelledby="rateT">
+        <h3 id="rateT">${t("article.rate")}</h3>
+        <div class="stars" role="radiogroup" aria-labelledby="rateT">
+          ${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${n === rating}" aria-label="${n}" data-star="${n}" class="${n <= rating ? "on" : ""}"><svg><use href="#i-star"/></svg></button>`).join("")}
+        </div>
+      </section>
+      <section class="comments" aria-labelledby="comT">
+        <h3 id="comT">${t("article.comments")} <span>(${comments.length})</span></h3>
+        <ul id="comList">${comments.length ? comments.map(c => `<li><b>${esc(c.n)}</b><p>${esc(c.m)}</p></li>`).join("") : `<li class="muted">${t("article.noComments")}</li>`}</ul>
+        <form id="comForm">
+          <input name="n" required maxlength="60" placeholder="${t("article.name")}" aria-label="${t("article.name")}">
+          <textarea name="m" required maxlength="800" rows="3" placeholder="${t("article.comment")}" aria-label="${t("article.comment")}"></textarea>
+          <button class="btn btn-primary" type="submit">${t("article.post")}</button>
+        </form>
+      </section>
+    </article>`, "modal-wide");
+  $("#artShare").onclick = () => shareLink(tx(a.title), `${location.origin}${location.pathname}#materia/${slug}`);
+  $$("[data-star]").forEach(b => b.onclick = () => {
+    const r = store.get("ratings", {}); r[slug] = +b.dataset.star; store.set("ratings", r);
+    $$("[data-star]").forEach(x => { const on = +x.dataset.star <= r[slug]; x.classList.toggle("on", on); x.setAttribute("aria-checked", +x.dataset.star === r[slug]); });
+    toast(t("article.rated"));
+  });
+  $("#comForm").onsubmit = e => {
+    e.preventDefault();
+    const f = e.target, all = store.get("comments", {});
+    (all[slug] = all[slug] || []).push({ n: f.n.value.trim(), m: f.m.value.trim() });
+    store.set("comments", all);
+    openArticle(slug);
+  };
+}
+
+/* ---------- AGENDA ---------- */
+function icsFor(ev) {
+  const d = ev.date.replace(/-/g, ""), tm = ev.time.replace(":", "") + "00";
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Revista Rio Carnaval//PT", "BEGIN:VEVENT",
+    `UID:${d}-${tm}-${Math.random().toString(36).slice(2)}@revistariocarnaval`,
+    `DTSTART;TZID=America/Sao_Paulo:${d}T${tm}`, "DURATION:PT3H",
+    `SUMMARY:${tx(ev.title)}`, `LOCATION:${ev.place}, Rio de Janeiro`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
+}
+
+function renderAgenda() {
+  chips($("#agendaFilters"), [["all", t("agenda.all")], ...Object.keys(EVENT_TYPES).map(k => [k, tx(EVENT_TYPES[k])])], state.agendaType, k => { state.agendaType = k; renderAgenda(); });
+  const list = EVENTS.filter(e => state.agendaType === "all" || e.type === state.agendaType).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) { $("#agendaList").innerHTML = `<li class="empty">${t("agenda.empty")}</li>`; return; }
+  $("#agendaList").innerHTML = list.map((ev, i) => {
+    const d = new Date(ev.date + "T12:00:00");
+    return `<li class="ev ev-${ev.type}">
+      <time class="ev-date" datetime="${ev.date}T${ev.time}">
+        <b>${d.getDate()}</b><span>${new Intl.DateTimeFormat(locale(), { month: "short" }).format(d).replace(".", "")}</span>
+      </time>
+      <div class="ev-main">
+        <p class="ev-type">${esc(tx(EVENT_TYPES[ev.type]))}${ev.confirmed ? "" : ` <span class="tbc">${t("agenda.tbc")}</span>`}</p>
+        <h3>${esc(tx(ev.title))}</h3>
+        <p class="ev-where"><svg class="ic"><use href="#i-pin"/></svg>${esc(ev.place)}, ${new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(d)}, ${ev.time}</p>
+      </div>
+      <button type="button" class="icon-btn ev-add" data-ev="${EVENTS.indexOf(ev)}" aria-label="${t("agenda.add")}: ${esc(tx(ev.title))}" title="${t("agenda.add")}"><svg><use href="#i-cal"/></svg></button>
+    </li>`;
+  }).join("");
+  $$("[data-ev]").forEach(b => b.onclick = () => {
+    const a = document.createElement("a"); a.href = icsFor(EVENTS[+b.dataset.ev]); a.download = "evento-carnaval.ics"; a.click();
+  });
+}
+
+/* ---------- EDIÇÕES ---------- */
+function renderArchive(keepFilters) {
+  const yearSel = $("#archYear"), themeSel = $("#archTheme");
+  const y = keepFilters ? yearSel.value : "", th = keepFilters ? themeSel.value : "";
+  const years = [...new Set(EDITIONS.map(e => e.year))].sort((a, b) => b - a);
+  yearSel.innerHTML = `<option value="">${t("arch.anyYear")}</option>` + years.map(v => `<option>${v}</option>`).join("");
+  const themes = [...new Set(EDITIONS.flatMap(e => e.themes))];
+  themeSel.innerHTML = `<option value="">${t("arch.anyTheme")}</option>` + themes.map(k => `<option value="${k}">${esc(tx(THEMES[k]))}</option>`).join("");
+  yearSel.value = y; themeSel.value = th;
+  filterArchive();
+}
+
+function filterArchive() {
+  const q = $("#archQ").value.trim().toLowerCase(), y = $("#archYear").value, th = $("#archTheme").value;
+  const list = EDITIONS.filter(e => {
+    const hay = [tx(e.title), tx(e.subtitle), tx(e.month), e.year, ...e.themes.map(k => tx(THEMES[k])), ...(tx(e.coverLines) || [])].join(" ").toLowerCase();
+    return (!q || hay.includes(q)) && (!y || String(e.year) === y) && (!th || e.themes.includes(th));
+  }).sort((a, b) => b.number - a.number);
+  if (!list.length) {
+    $("#archList").innerHTML = `<div class="empty"><p>${t("arch.empty")}</p><button class="btn btn-ghost-light" type="button" id="archClear">${t("arch.clear")}</button></div>`;
+    $("#archClear").onclick = () => { $("#archForm").reset(); filterArchive(); };
+    return;
+  }
+  $("#archList").innerHTML = list.map(e => `
+    <article class="issue${e.current ? " issue-current" : ""}">
+      <button type="button" class="issue-cover" data-read="${e.id}" aria-label="${t("arch.read")}: ${esc(tx(e.title))}">${coverHTML(e)}</button>
+      <div class="issue-info">
+        <p class="issue-tags">${e.current ? `<span class="tag tag-gold">${t("arch.current")}</span>` : ""}${e.premium ? `<span class="tag"><svg class="ic"><use href="#i-lock"/></svg>${t("arch.premium")}</span>` : ""}</p>
+        <h3>${esc(tx(e.title))}</h3>
+        <p>${esc(tx(e.subtitle))}, ${esc(tx(e.month))}</p>
+        <div class="issue-actions">
+          <button type="button" class="btn btn-small btn-primary" data-read="${e.id}">${t("arch.read")}</button>
+          ${e.pdf ? `<button type="button" class="icon-btn" data-dl="${e.id}" aria-label="${t("reader.download")}: ${esc(tx(e.title))}"><svg><use href="#i-download"/></svg></button>` : ""}
+        </div>
+      </div>
+    </article>`).join("");
+  $$("[data-read]").forEach(b => b.onclick = () => { location.hash = `ler/${b.dataset.read}`; });
+  $$("[data-dl]").forEach(b => b.onclick = () => downloadEdition(EDITIONS.find(e => e.id === b.dataset.dl)));
+}
+
+/* ---------- GALERIA ---------- */
+function tileBG(item, i) {
+  return item.img ? `background-image:url('${item.img}')` : `--tone:${item.tone};--rot:${(i * 47) % 360}deg`;
+}
+function renderGallery() {
+  $("#galleryList").innerHTML = GALLERY.map((g, i) => `
+    <button type="button" class="g-tile${g.img ? " has-img" : ""}${i % 5 === 0 ? " g-big" : ""}" data-g="${i}" style="${tileBG(g, i)}">
+      ${g.type === "video" ? `<span class="g-play"><svg><use href="#i-play"/></svg><span class="sr">${t("gallery.video")}</span></span>` : ""}
+      <span class="g-cap">${esc(tx(g.caption))}</span>
+    </button>`).join("");
+  $$("[data-g]").forEach(b => b.onclick = () => {
+    const g = GALLERY[+b.dataset.g];
+    let media;
+    if (g.type === "video" && g.youtube) media = `<div class="lb-video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(g.youtube)}?autoplay=1" title="${esc(tx(g.caption))}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+    else if (g.img) media = `<img class="lb-img" src="${g.img}" alt="${esc(tx(g.caption))}">`;
+    else media = `<div class="lb-ph g-tile" style="${tileBG(g, +b.dataset.g)}"><span class="g-cap">${t("gallery.placeholder")}</span></div>`;
+    openModal(`${media}<p class="lb-cap" id="modalTitle">${esc(tx(g.caption))}</p>`, "modal-lightbox");
+  });
+}
+
+/* ---------- TURISMO ---------- */
+function renderRoutes() {
+  const keys = Object.keys(ROUTES);
+  $("#routeTabs").innerHTML = keys.map(k => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === state.routeKey}" aria-controls="routePanel" tabindex="${k === state.routeKey ? 0 : -1}" data-route="${k}">${esc(tx(ROUTES[k].label))}</button>`).join("");
+  $$("[data-route]").forEach(b => {
+    b.onclick = () => { state.routeKey = b.dataset.route; renderRoutes(); $(`#tab-${state.routeKey}`).focus(); };
+    b.onkeydown = e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const i = keys.indexOf(state.routeKey), n = keys[(i + (e.key === "ArrowRight" ? 1 : -1) + keys.length) % keys.length];
+      state.routeKey = n; renderRoutes(); $(`#tab-${n}`).focus();
+    };
+  });
+  const r = ROUTES[state.routeKey];
+  const p = $("#routePanel"); p.setAttribute("aria-labelledby", `tab-${state.routeKey}`);
+  p.innerHTML = `<p class="route-when">${esc(tx(r.when))}</p><ol class="route-steps">${r.stops.map(s => `<li>${esc(tx(s))}</li>`).join("")}</ol>`;
+}
+
+let map, mapLayers = {};
+function initMap() {
+  const el = $("#map");
+  if (map || !window.L) { if (!window.L) el.innerHTML = `<p class="map-off">${t("tour.mapOffline")}</p>`; return; }
+  map = window.L.map(el, { scrollWheelZoom: false, tap: true }).setView([-22.93, -43.19], 12);
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(map);
+  drawMarkers();
+}
+function drawMarkers() {
+  if (!map) return;
+  Object.values(mapLayers).forEach(l => l.remove()); mapLayers = {};
+  Object.keys(PLACE_CATS).forEach(cat => {
+    mapLayers[cat] = window.L.layerGroup(PLACES.filter(p => p.cat === cat).map(p =>
+      window.L.circleMarker([p.lat, p.lng], { radius: 9, color: "#1B1F5E", weight: 2, fillColor: PLACE_CATS[cat].color, fillOpacity: 1 })
+        .bindPopup(`<b>${esc(p.name)}</b><br>${esc(tx(p.note))}`)));
+    if (state.mapCats.has(cat)) mapLayers[cat].addTo(map);
+  });
+}
+function renderMapFilters() {
+  const el = $("#mapFilters");
+  el.innerHTML = Object.entries(PLACE_CATS).map(([k, c]) => `<button type="button" class="chip" data-mc="${k}" aria-pressed="${state.mapCats.has(k)}"><i style="background:${c.color}"></i>${esc(tx(c))}</button>`).join("");
+  $$("[data-mc]", el).forEach(b => b.onclick = () => {
+    const k = b.dataset.mc; state.mapCats.has(k) ? state.mapCats.delete(k) : state.mapCats.add(k);
+    renderMapFilters(); drawMarkers();
+  });
+}
+
+function renderTips() {
+  $("#tipsList").innerHTML = TIPS.map(tp => `<div class="tip tip-${tp.key}"><h4>${esc(tx(tp.title))}</h4><ul>${tp.items.map(i => `<li>${esc(tx(i))}</li>`).join("")}</ul></div>`).join("");
+  $("#partnerList").innerHTML = PARTNER_SLOTS.map(p => `<li><b>${esc(tx(p))}</b><span>${t("tour.partnerSlot")}</span></li>`).join("");
+  $("#partnerCta").href = whatsLink(LANG === "pt" ? "Olá! Quero ser parceiro da Revista Rio Carnaval e Turismo." : "Hi! I'd like to partner with Revista Rio Carnaval e Turismo.");
+  $("#partnerCta").target = "_blank";
+}
+
+/* ---------- COMUNIDADE ---------- */
+function renderPoll() {
+  const voted = store.get("poll", {})[POLL.id];
+  const el = $("#poll");
+  el.innerHTML = `<h3>${t("comm.poll")}</h3><p class="poll-q">${esc(tx(POLL.question))}</p>
+    <form id="pollForm"><fieldset ${voted ? "disabled" : ""}><legend class="sr">${esc(tx(POLL.question))}</legend>
+      ${POLL.options.map(o => `<label class="opt${voted === o ? " opt-on" : ""}"><input type="radio" name="o" value="${esc(o)}" ${voted === o ? "checked" : ""} required><span>${esc(o)}</span></label>`).join("")}
+    </fieldset>
+    ${voted ? `<p class="form-msg ok">${t("comm.voted")}</p><button type="button" class="btn btn-ghost-dark" id="pollReset">${t("comm.change")}</button>` : `<button class="btn btn-primary" type="submit">${t("comm.vote")}</button>`}
+    </form>`;
+  $("#pollForm").onsubmit = e => {
+    e.preventDefault();
+    const v = new FormData(e.target).get("o"); if (!v) return;
+    const all = store.get("poll", {}); all[POLL.id] = v; store.set("poll", all); renderPoll(); toast(t("comm.voted"));
+  };
+  const r = $("#pollReset"); if (r) r.onclick = () => { const all = store.get("poll", {}); delete all[POLL.id]; store.set("poll", all); renderPoll(); };
+}
+
+function renderInsta() {
+  const tones = ["#F04E8C", "#F6B819", "#0E8A5F", "#1B1F5E", "#F6B819", "#F04E8C"];
+  $("#instaGrid").innerHTML = tones.map((c, i) => `<span class="g-tile" style="--tone:${c};--rot:${i * 61}deg"></span>`).join("");
+  const url = `https://www.instagram.com/${CONFIG.instagram}`;
+  $("#instaLink").href = url; $("#footInsta").href = url;
+}
+
+async function sendForm(kind, data) {
+  // Se CONFIG.formEndpoint estiver preenchido (Formspree, Supabase, etc.), envia de verdade.
+  if (CONFIG.formEndpoint) {
+    const r = await fetch(CONFIG.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ tipo: kind, ...data }) });
+    if (!r.ok) throw new Error("form");
+  } else {
+    const list = store.get("inbox", []); list.push({ kind, ...data, at: new Date().toISOString() }); store.set("inbox", list);
+  }
+}
+
+function bindForms() {
+  $("#newsForm").onsubmit = async e => {
+    e.preventDefault();
+    const input = $("#newsEmail"), msg = $("#newsMsg");
+    if (!input.checkValidity()) { msg.textContent = t("comm.emailError"); msg.className = "form-msg err"; input.focus(); return; }
+    try { await sendForm("newsletter", { email: input.value }); msg.textContent = t("comm.subscribed"); msg.className = "form-msg ok"; e.target.reset(); }
+    catch (err) { msg.textContent = t("reader.error"); msg.className = "form-msg err"; }
+  };
+  $("#contactForm").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, msg = $("#contactMsg");
+    try { await sendForm("contato", { nome: f.nome.value, email: f.email.value, mensagem: f.msg.value }); msg.textContent = t("footer.sent"); msg.className = "form-msg ok"; f.reset(); }
+    catch (err) { msg.textContent = t("reader.error"); msg.className = "form-msg err"; }
+  };
+}
+
+/* ---------- ASSINATURA ---------- */
+function renderPlans() {
+  $("#planList").innerHTML = PLANS.map(p => `
+    <div class="plan${p.highlight ? " plan-hi" : ""}">
+      ${p.highlight ? `<p class="plan-flag">${t("plans.popular")}</p>` : ""}
+      <h3>${esc(tx(p.name))}</h3>
+      <p class="plan-price">${p.price ? `<b>${money(p.price)}</b><span>${t("plans.month")}</span>` : `<b>${t("plans.free")}</b>`}</p>
+      <ul>${tx(p.perks).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${p.price
+        ? `<a class="btn ${p.highlight ? "btn-primary" : "btn-ghost-light"}" target="_blank" rel="noopener" href="${whatsLink((LANG === "pt" ? "Olá! Quero assinar o plano " : "Hi! I'd like to subscribe to the plan ") + tx(p.name) + ".")}">${t("plans.choose")}</a>`
+        : `<a class="btn btn-ghost-light" href="#edicoes">${t("plans.current")}</a>`}
+    </div>`).join("");
+}
+
+/* ---------- LOJA ---------- */
+const GLYPHS = {
+  shirt: '<path d="M30 20 L45 12 Q50 20 55 12 L70 20 L80 35 L68 40 L68 85 L32 85 L32 40 L20 35 Z"/>',
+  mag: '<rect x="28" y="12" width="44" height="74" rx="2"/><rect x="34" y="20" width="32" height="9" style="fill:var(--tone)"/><path d="M36 70 L50 46 L64 70 Z" style="fill:var(--tone)" opacity=".7"/>',
+  cap: '<path d="M22 58 Q22 28 50 28 Q78 28 78 58 Z"/><path d="M50 58 L88 62 Q80 70 50 66 Z"/>',
+  fan: '<path d="M50 80 L18 34 Q50 10 82 34 Z"/><path d="M50 80 L50 22 M50 80 L34 26 M50 80 L66 26" stroke="#fff" stroke-width="2" opacity=".6"/>',
+  mug: '<rect x="26" y="26" width="40" height="52" rx="6"/><path d="M66 36 Q84 36 84 50 Q84 64 66 64" fill="none" stroke-width="7" stroke="currentColor"/>',
+  poster: '<rect x="24" y="14" width="52" height="72"/><circle cx="50" cy="44" r="14" style="fill:var(--tone)" opacity=".75"/><rect x="32" y="66" width="36" height="6" style="fill:var(--tone)" opacity=".75"/>'
+};
+function renderShop() {
+  $("#productList").innerHTML = PRODUCTS.map(p => `
+    <article class="product">
+      <div class="product-art" style="--tone:${p.tone}" aria-hidden="true"><svg viewBox="0 0 100 100" fill="currentColor">${GLYPHS[p.glyph] || ""}</svg></div>
+      <h3>${esc(tx(p.name))}</h3>
+      <p class="price">${money(p.price)}</p>
+      <button type="button" class="btn btn-small btn-dark" data-add="${p.id}">${t("shop.add")}</button>
+    </article>`).join("");
+  $$("[data-add]").forEach(b => b.onclick = () => { addToCart(b.dataset.add, 1); toast(t("shop.added")); });
+}
+function addToCart(id, n) {
+  state.cart[id] = Math.max(0, (state.cart[id] || 0) + n);
+  if (!state.cart[id]) delete state.cart[id];
+  store.set("cart", state.cart); updateCartBadge();
+}
+function updateCartBadge() {
+  const n = Object.values(state.cart).reduce((a, b) => a + b, 0), b = $("#cartCount");
+  b.textContent = n; b.hidden = !n;
+}
+function openCart() {
+  const items = Object.entries(state.cart).map(([id, q]) => ({ p: PRODUCTS.find(x => x.id === id), q })).filter(x => x.p);
+  const total = items.reduce((s, x) => s + x.p.price * x.q, 0);
+  openModal(`<div class="m-pad"><h2 id="modalTitle">${t("cart.title")}</h2>
+    ${items.length ? `<ul class="cart">${items.map(x => `<li>
+        <span class="cart-name">${esc(tx(x.p.name))}<small>${money(x.p.price)}</small></span>
+        <span class="qty"><button type="button" data-q="${x.p.id}" data-d="-1" aria-label="−1">−</button><b>${x.q}</b><button type="button" data-q="${x.p.id}" data-d="1" aria-label="+1">+</button></span>
+      </li>`).join("")}</ul>
+      <p class="cart-total"><span>${t("cart.total")}</span><b>${money(total)}</b></p>
+      <a class="btn btn-primary btn-block" id="checkout" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>${t("cart.checkout")}</a>`
+      : `<p class="muted">${t("cart.empty")}</p><a class="btn btn-dark" href="#loja" data-close-go>${t("nav.loja")}</a>`}
+  </div>`);
+  $$("[data-q]").forEach(b => b.onclick = () => { addToCart(b.dataset.q, +b.dataset.d); openCart(); });
+  const c = $("#checkout");
+  if (c) {
+    const lines = items.map(x => `${x.q}x ${tx(x.p.name)} (${money(x.p.price * x.q)})`).join("\n");
+    c.href = whatsLink(`${LANG === "pt" ? "Olá! Quero fazer este pedido na loja da revista:" : "Hi! I'd like to order from the magazine shop:"}\n${lines}\n${t("cart.total")}: ${money(total)}`);
+  }
+}
+
+/* ---------- ANUNCIE ---------- */
+function renderAds() {
+  $("#formatList").innerHTML = AD_FORMATS.map(f => `<li><h3>${esc(tx(f.title))}</h3><p>${esc(tx(f.spec))}</p></li>`).join("");
+  const msg = LANG === "pt" ? "Olá! Quero anunciar na Revista Rio Carnaval e Turismo." : "Hi! I'd like to advertise in Revista Rio Carnaval e Turismo.";
+  $("#adsWhats").href = whatsLink(msg);
+  $("#adsKit").href = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Media kit")}&body=${encodeURIComponent(msg)}`;
+}
+
+/* ---------- LOGIN e BUSCA ---------- */
+function openLogin() {
+  openModal(`<div class="m-pad m-center"><h2 id="modalTitle">${t("login.title")}</h2><p>${t("login.text")}</p>
+    <div class="login-btns">
+      <button type="button" class="btn btn-block btn-social" data-soon>Google<span class="sr">: ${t("login.google")}</span></button>
+      <button type="button" class="btn btn-block btn-social" data-soon>Facebook<span class="sr">: ${t("login.facebook")}</span></button>
+    </div>
+    <p class="muted small">${t("login.soon")}</p></div>`);
+  $$("[data-soon]").forEach((b, i) => { b.firstChild.textContent = i ? t("login.facebook") : t("login.google"); b.onclick = () => toast(t("login.soon")); });
+}
+
+function openSearch() {
+  openModal(`<div class="m-pad"><h2 id="modalTitle">${t("search.title")}</h2>
+    <label class="field field-light"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="gq" placeholder="${t("search.placeholder")}" aria-label="${t("search.title")}" autofocus></label>
+    <div id="gres" aria-live="polite"></div></div>`, "modal-search");
+  const run = () => {
+    const q = $("#gq").value.trim().toLowerCase();
+    if (q.length < 2) { $("#gres").innerHTML = ""; return; }
+    const arts = ARTICLES.filter(a => [tx(a.title), tx(a.summary), tx(CATEGORIES[a.category])].join(" ").toLowerCase().includes(q));
+    const eds = EDITIONS.filter(e => [tx(e.title), tx(e.subtitle), e.year, ...e.themes.map(k => tx(THEMES[k]))].join(" ").toLowerCase().includes(q));
+    const evs = EVENTS.filter(e => [tx(e.title), e.place, tx(EVENT_TYPES[e.type])].join(" ").toLowerCase().includes(q));
+    const grp = (title, rows) => rows.length ? `<h3>${title}</h3><ul class="sres">${rows.join("")}</ul>` : "";
+    const html = grp(t("search.articles"), arts.map(a => `<li><a href="#materia/${a.slug}">${esc(tx(a.title))}</a></li>`))
+      + grp(t("search.editions"), eds.map(e => `<li><a href="#ler/${e.id}">${esc(tx(e.title))}, ${e.year}</a></li>`))
+      + grp(t("search.events"), evs.map(e => `<li><a href="#agenda" data-close-go>${fmtDate(e.date, { day: "numeric", month: "short" })}: ${esc(tx(e.title))}</a></li>`));
+    $("#gres").innerHTML = html || `<p class="muted">${t("search.empty")}</p>`;
+  };
+  $("#gq").oninput = run;
+}
+
+/* ---------- ROTAS POR HASH (links compartilháveis) ---------- */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith("ler/")) {
+    const [, id, p] = h.split("/");
+    closeModal();
+    Reader.open(id, p ? Math.max(0, +p - 1) : 0);
+  } else if (h.startsWith("materia/")) {
+    if ($("#reader").open) $("#reader").close();
+    openArticle(h.split("/")[1]);
+  }
+}
+function clearRouteHash() {
+  if (/^#(ler|materia)\//.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+}
+
+/* ---------- ACESSIBILIDADE ---------- */
+function applyA11y() {
+  const fs = store.get("fs", 100), hc = store.get("hc", false);
+  document.documentElement.style.fontSize = fs + "%";
+  document.documentElement.classList.toggle("hc", hc);
+  $("#contrastBtn").setAttribute("aria-pressed", hc);
+}
+
+/* ---------- PWA ---------- */
+let installEvt;
+function initPWA() {
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $$(".install-btn").forEach(b => b.hidden = false); });
+  $$(".install-btn").forEach(b => b.onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; b.hidden = true; });
+  window.addEventListener("appinstalled", () => toast(t("install.done")));
+}
+
+/* ---------- MENU ---------- */
+function setMenu(open) {
+  const d = $("#drawer"), b = $("#menuBtn");
+  d.hidden = !open; b.setAttribute("aria-expanded", open);
+  b.setAttribute("aria-label", t(open ? "nav.close" : "nav.menu"));
+  b.querySelector("use").setAttribute("href", open ? "#i-close" : "#i-menu");
+  document.body.classList.toggle("menu-open", open);
+}
+
+/* ---------- RENDER GERAL ---------- */
+function renderAll() {
+  applyStrings();
+  renderHero(); renderNews(); renderAgenda(); renderArchive(true); renderGallery();
+  renderRoutes(); renderMapFilters(); drawMarkers(); renderTips();
+  renderPoll(); renderInsta(); renderPlans(); renderShop(); renderAds();
+  $("#footWhats").href = whatsLink(); $("#whatsFloat").href = whatsLink();
+  $("#footMail").href = "mailto:" + CONFIG.email; $("#footMail").textContent = CONFIG.email;
+  $("#year").textContent = new Date().getFullYear();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  Reader.init();
+  renderAll(); updateCartBadge(); applyA11y(); bindForms(); initPWA();
+
+  $$(".lang button").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang", LANG); renderAll(); });
+  $("#menuBtn").onclick = () => setMenu($("#drawer").hidden);
+  $$("#drawer a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#drawer").hidden) setMenu(false); });
+
+  const ed = currentEdition();
+  $("#heroRead").onclick = $("#heroCover").onclick = () => { location.hash = `ler/${ed.id}`; };
+  $("#heroPdf").onclick = () => downloadEdition(ed);
+
+  $("#archQ").oninput = filterArchive;
+  $("#archYear").onchange = filterArchive;
+  $("#archTheme").onchange = filterArchive;
+  $("#archForm").onsubmit = e => e.preventDefault();
+
+  $("#fontUp").onclick = () => { store.set("fs", Math.min(130, store.get("fs", 100) + 10)); applyA11y(); };
+  $("#fontDown").onclick = () => { store.set("fs", Math.max(90, store.get("fs", 100) - 10)); applyA11y(); };
+  $("#contrastBtn").onclick = () => { store.set("hc", !store.get("hc", false)); applyA11y(); };
+
+  // abre modais pelos botões com data-open
+  document.addEventListener("click", e => {
+    const op = e.target.closest("[data-open]");
+    if (op) { setMenu(false); ({ search: openSearch, login: openLogin, cart: openCart })[op.dataset.open](); return; }
+    if (e.target.closest("[data-close]")) { const d = e.target.closest("dialog"); d && d.close(); return; }
+    if (e.target.closest("[data-close-go]")) { closeModal(); if ($("#reader").open) $("#reader").close(); }
+    if (e.target.closest("#gres a")) closeModal();
+  });
+  // clicar fora fecha o modal
+  $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+  $("#modal").addEventListener("close", () => { clearRouteHash(); $("#modalBody").innerHTML = ""; });
+  $("#reader").addEventListener("close", clearRouteHash);
+
+  // mapa só carrega quando a seção aparece
+  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { initMap(); io.disconnect(); } }, { rootMargin: "300px" });
+  io.observe($("#map"));
+
+  // cabeçalho muda ao rolar
+  const top = $("#topo");
+  const onScroll = () => top.classList.toggle("scrolled", window.scrollY > 40);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  window.addEventListener("hashchange", route);
+  route();
+});
