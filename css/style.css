@@ -263,7 +263,7 @@ h3.sub { font-size: var(--s2); margin-top: 2.6rem; }
 @media (min-width: 900px) { .agenda { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- Edições ---------- */
-.mag-tabs { display: flex; gap: .6rem; overflow-x: auto; margin-bottom: 1.2rem; padding-bottom: .3rem; scrollbar-width: none; }
+.mag-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.2rem; }
 .mag-tabs::-webkit-scrollbar { display: none; }
 .mag-tabs button { flex: none; display: grid; gap: .15rem; text-align: left; border: 1.5px solid rgba(255,255,255,.28); background: transparent; color: #fff; border-radius: 16px; padding: .75rem 1.1rem; min-height: 56px; }
 .mag-tabs button { font-family: var(--display); font-weight: 700; font-size: .98rem; line-height: 1.15; }
@@ -290,13 +290,18 @@ h3.sub { font-size: var(--s2); margin-top: 2.6rem; }
 .tag { display: inline-flex; align-items: center; gap: .25rem; font-size: .75rem; font-weight: 600; padding: .15rem .55rem; border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; }
 .tag-gold { background: var(--ouro); color: var(--tinta); }
 .issue-actions { display: flex; align-items: center; gap: .3rem; }
-.issue-pages { font-size: .8rem; color: #AEBBD8; margin-left: .2rem; }
+.issue-pages { font-size: .8rem; color: #AEBBD8 !important; margin: .5rem 0 0 !important; }
+.issue-actions { flex-wrap: wrap; gap: .4rem; }
+.shelf-head { grid-column: 1 / -1; font-size: var(--s2); margin: 1.2rem 0 -.4rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.18); }
+.shelf-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 520px) { .mag-tabs button { flex: 1 1 calc(50% - .5rem); padding: .6rem .8rem; } }
 .issue-cover-static { box-shadow: 14px 18px 30px rgba(3,10,28,.45); border-radius: 3px; overflow: hidden; }
 .issue-soon { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(150px, 42%) 1fr; gap: 1.4rem; align-items: center; }
 .issue-soon .issue-info h3 { font-size: var(--s3); }
 .issue-soon .issue-info p { font-size: 1rem; max-width: 34em; }
 .issue-release { color: var(--ouro) !important; font-weight: 600; }
 .issue-soon .issue-actions { flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 599px) { .issue-soon { grid-template-columns: 1fr; } .issue-soon .issue-cover-static { width: min(62%, 240px); } .issue-soon .issue-info h3 { font-size: var(--s2); } }
 @media (min-width: 700px) { .issue-soon { grid-template-columns: minmax(200px, 300px) 1fr; } }
 .issue-current { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(130px, 42%) 1fr; gap: 1.2rem; align-items: end; }
 .issue-current .issue-info h3 { font-size: var(--s2); }

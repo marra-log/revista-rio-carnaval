@@ -32,7 +32,7 @@ const pageURL = (ed, n) => `edicoes/${ed.id}/p${String(n).padStart(3, "0")}.jpg`
 /* Capa: imagem real da edição, ou capa "em breve" com a logo oficial */
 function coverHTML(ed) {
   if (ed && !ed.soon && ed.pages) {
-    return `<div class="cv cv-img"><img src="edicoes/${ed.id}/capa.jpg" alt="${esc(t("arch.coverOf"))} ${esc(tx(ed.title))}${ed.coverName ? ", " + esc(ed.coverName) : ""}" loading="lazy" decoding="async"></div>`;
+    return `<div class="cv cv-img"><img src="edicoes/${ed.id}/capa.jpg" alt="${esc(t("arch.coverOf"))} ${esc(tx(ed.title))}${ed.coverName ? ", " + esc(ed.coverName) : ""}" decoding="async"></div>`;
   }
   return `<div class="cv cv-soon">
     <img class="cv-logo" src="assets/logo/logo-rio-branco.png" alt="Rio Carnaval & Turismo">

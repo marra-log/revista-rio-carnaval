@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const state = {
   newsCat: "all",
-  archMag: "rio",
+  archMag: "all",
   agendaType: "all",
   routeKey: "antes",
   mapCats: new Set(Object.keys(PLACE_CATS)),
@@ -198,12 +198,13 @@ const shelfEditions = () => EDITIONS.filter(e => e.mag !== "kit");
 
 function renderArchive(keepFilters) {
   const tabs = $("#magTabs");
-  tabs.innerHTML = MAGAZINES.map(m => {
-    const n = shelfEditions().filter(e => e.mag === m.id && !e.soon).length;
+  const tabList = [{ id: "all", name: t("arch.all") }, ...MAGAZINES];
+  tabs.innerHTML = tabList.map(m => {
+    const n = shelfEditions().filter(e => (m.id === "all" || e.mag === m.id) && !e.soon).length;
     const on = m.id === state.archMag;
     return `<button type="button" role="tab" id="mag-${m.id}" aria-selected="${on}" aria-controls="archList" tabindex="${on ? 0 : -1}" data-mag="${m.id}">${esc(m.name)}<span>${n ? n + " " + (n === 1 ? t("arch.issue") : t("arch.issues")) : t("arch.soon")}</span></button>`;
   }).join("");
-  const ids = MAGAZINES.map(m => m.id);
+  const ids = tabList.map(m => m.id);
   $$("[data-mag]", tabs).forEach(b => {
     b.onclick = () => { state.archMag = b.dataset.mag; renderArchive(true); };
     b.onkeydown = e => {
@@ -215,7 +216,7 @@ function renderArchive(keepFilters) {
   $("#archList").setAttribute("aria-labelledby", `mag-${state.archMag}`);
   const yearSel = $("#archYear");
   const y = keepFilters ? yearSel.value : "";
-  const years = [...new Set(shelfEditions().filter(e => e.mag === state.archMag).map(e => e.year))].sort((a, b) => a - b);
+  const years = [...new Set(shelfEditions().filter(e => state.archMag === "all" || e.mag === state.archMag).map(e => e.year))].sort((a, b) => a - b);
   yearSel.innerHTML = `<option value="">${t("arch.anyYear")}</option>` + years.map(v => `<option>${v}</option>`).join("");
   yearSel.value = years.includes(+y) ? y : "";
   filterArchive();
@@ -246,8 +247,10 @@ function issueCard(e) {
         <p>${esc(tx(e.subtitle))}${e.coverName ? `<br>${t("arch.cover")} ${esc(e.coverName)}` : ""}</p>
         <div class="issue-actions">
           <button type="button" class="btn btn-small btn-primary" data-read="${e.id}">${t("arch.read")}</button>
-          <button type="button" class="icon-btn" data-dl="${e.id}" aria-label="${t("reader.download")}: ${esc(tx(e.title))}" title="${t("reader.download")}"><svg><use href="#i-download"/></svg></button>
-          <span class="issue-pages">${e.pages} ${t("arch.pages")}</span>
+          <button type="button" class="btn btn-small btn-ghost-light" data-dl="${e.id}" aria-label="${t("reader.download")}: ${esc(tx(e.title))}"><svg class="ic"><use href="#i-download"/></svg>${t("reader.download")}</button>
+        </div>
+        <p class="issue-pages">${e.pages} ${t("arch.pages")}</p>
+        <div hidden>
         </div>
       </div>
     </article>`;
@@ -257,14 +260,22 @@ function filterArchive() {
   const q = $("#archQ").value.trim().toLowerCase(), y = $("#archYear").value;
   const list = shelfEditions().filter(e => {
     const hay = [tx(e.title), tx(e.subtitle), e.year, e.coverName || "", MAGAZINES.find(m => m.id === e.mag).name].join(" ").toLowerCase();
-    return e.mag === state.archMag && (!q || hay.includes(q)) && (!y || String(e.year) === y);
+    return (state.archMag === "all" || e.mag === state.archMag) && (!q || hay.includes(q)) && (!y || String(e.year) === y);
   }).sort((a, b) => a.date.localeCompare(b.date));   // ordem crescente: da mais antiga para a mais nova
   if (!list.length) {
     $("#archList").innerHTML = `<div class="empty"><p>${t("arch.empty")}</p><button class="btn btn-ghost-light" type="button" id="archClear">${t("arch.clear")}</button></div>`;
     $("#archClear").onclick = () => { $("#archForm").reset(); filterArchive(); };
     return;
   }
-  $("#archList").innerHTML = list.map(issueCard).join("");
+  if (state.archMag === "all") {
+    // todas as revistas, agrupadas na ordem das abas
+    $("#archList").innerHTML = MAGAZINES.map(m => {
+      const group = list.filter(e => e.mag === m.id);
+      return group.length ? `<h3 class="shelf-head">${esc(m.name)}</h3>` + group.map(issueCard).join("") : "";
+    }).join("");
+  } else {
+    $("#archList").innerHTML = list.map(issueCard).join("");
+  }
   $$("[data-read]", $("#archList")).forEach(b => b.onclick = () => { location.hash = `ler/${b.dataset.read}`; });
   $$("[data-dl]").forEach(b => b.onclick = () => downloadEdition(EDITIONS.find(e => e.id === b.dataset.dl)));
 }
