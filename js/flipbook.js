@@ -54,7 +54,7 @@ function editionPages(ed) {
     } else if (p.kind === "article") {
       const a = ARTICLES.find(x => x.slug === p.ref); if (!a) { num++; return; }
       const body = tx(a.body).map(par => `<p>${esc(par)}</p>`).join("");
-      out.push({ html: `<div class="pg-in pg-art" style="--tone:${a.color}"><p class="pg-sec">${esc(tx(CATEGORIES[a.category]))}</p><h2>${esc(tx(a.title))}</h2><p class="pg-lead">${esc(tx(a.summary))}</p><div class="pg-body">${body}</div><p class="pg-n">${num}</p></div>`, label: tx(a.title) });
+      out.push({ html: `<div class="pg-in pg-art" style="--tone:${a.color}"><div class="pg-img">${a.img ? `<img src="${esc(a.img)}" alt="">` : ART.scene(a.art)}</div><p class="pg-sec">${esc(tx(CATEGORIES[a.category]))}</p><h2>${esc(tx(a.title))}</h2><p class="pg-lead">${esc(tx(a.summary))}</p><div class="pg-body">${body}</div><p class="pg-n">${num}</p></div>`, label: tx(a.title) });
     } else if (p.kind === "ad") {
       out.push({ html: `<div class="pg-in pg-ad"><p class="pg-sec">${t("ad.label")}</p><div class="pg-ad-box">${plumeSVG("#F6B819", "#F04E8C", "#FFE9A8", 3)}<h2>${t("reader.adPage")}</h2><p>${t("reader.adPageText")}</p></div><p class="pg-n">${num}</p></div>`, label: t("reader.adPage") });
     } else if (p.kind === "back") {

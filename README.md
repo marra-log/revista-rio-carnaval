@@ -13,6 +13,7 @@ Site estático: não precisa de build. A Vercel publica direto a partir do GitHu
 | Textos fixos da interface (PT e EN) | `js/i18n.js` |
 | Visual (cores, fontes, layout) | `css/style.css` |
 | Flipbook e capas | `js/flipbook.js` |
+| Ilustrações (cenas do Rio e do Carnaval, produtos) | `js/art.js` |
 | PDFs das edições | pasta `edicoes/` |
 
 ### Publicar uma edição nova
@@ -25,8 +26,24 @@ Edições `type: "web"` montam as páginas a partir das matérias (lista `pages`
 ### Publicar uma notícia
 Adicione um item em `ARTICLES` com `slug`, `category`, `date`, `title`, `summary` e `body` (em `pt` e `en`).
 
-### Fotos e vídeos
-Em `GALLERY`, preencha `img` (ex.: `assets/galeria/desfile.jpg`) ou `youtube` (id do vídeo). Enquanto estiver vazio, aparece um bloco colorido.
+### Fotos, vídeos e ilustrações
+Enquanto não houver fotos reais, notícias, galeria, loja e páginas da revista usam ilustrações próprias (`js/art.js`). Para trocar por foto, suba a imagem em `assets/fotos/` e preencha o campo `img`:
+- Notícia (`ARTICLES`): `img: "assets/fotos/sapucai.jpg"` (1200×800, JPG)
+- Galeria (`GALLERY`): `img` para foto ou `youtube` com o id do vídeo
+- Produto (`PRODUCTS`): `img: "assets/fotos/camiseta.jpg"` (quadrada, 800×800)
+
+Na galeria, itens sem foto aparecem com a etiqueta "Ilustração".
+
+### Banners de anunciantes
+Em `BANNERS` (`js/data.js`) há dois espaços: `topo` (depois das notícias) e `meio` (antes de Comunidade). Para colocar o banner de um anunciante, suba as imagens em `assets/banners/` e preencha:
+- `img`: versão para computador, 1200×300
+- `imgMobile`: versão para celular, 640×320
+- `link`: site do anunciante, e `alt`: descrição do banner
+
+Vazio, o espaço mostra o anúncio da própria revista ("anuncie aqui").
+
+### Imagem de compartilhamento
+`assets/og.jpg` (1200×630) aparece quando o link é compartilhado no WhatsApp e nas redes. Quando o domínio final estiver definido, troque `content="assets/og.jpg"` no `index.html` pelo endereço completo (ex.: `https://revistariocarnaval.com.br/assets/og.jpg`).
 
 ### Depois de mudar arquivos
 Aumente `VERSION` em `sw.js` (ex.: `rc-v2`) para o app instalado baixar a versão nova.

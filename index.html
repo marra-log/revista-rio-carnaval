@@ -9,6 +9,10 @@
   <meta property="og:title" content="Revista Rio Carnaval e Turismo">
   <meta property="og:description" content="Folheie a edição Carnaval 2027, veja a agenda de desfiles e blocos e planeje sua viagem ao Rio.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
@@ -110,6 +114,7 @@
         </button>
         <p class="cover-hint" id="coverHint" data-i18n="hero.coverHint">Toque na capa para abrir</p>
       </div>
+      <div class="hero-sky" id="heroSky" aria-hidden="true"></div>
       <div class="serpentina" aria-hidden="true"></div>
     </section>
 
@@ -123,11 +128,7 @@
       <div class="news" id="newsList"></div>
     </section>
 
-    <aside class="adslot" aria-label="Publicidade">
-      <span class="adslot-label" data-i18n="ad.label">Publicidade</span>
-      <p data-i18n="ad.text">Sua marca aqui, para leitores do Brasil e do mundo.</p>
-      <a class="btn btn-small btn-dark" href="#anuncie" data-i18n="ad.cta">Anunciar</a>
-    </aside>
+    <aside class="adslot" id="banner-topo" aria-label="Publicidade"></aside>
 
     <!-- AGENDA -->
     <section class="block" id="agenda" aria-labelledby="agendaTitle">
@@ -197,6 +198,8 @@
         <a class="btn btn-dark" id="partnerCta" href="#" data-i18n="tour.partnerCta">Seja parceiro</a>
       </div>
     </section>
+
+    <aside class="adslot adslot-wide" id="banner-meio" aria-label="Publicidade"></aside>
 
     <!-- COMUNIDADE -->
     <section class="block" id="comunidade" aria-labelledby="commTitle">
@@ -329,6 +332,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/art.js"></script>
   <script src="vendor/page-flip.browser.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/flipbook.js"></script>

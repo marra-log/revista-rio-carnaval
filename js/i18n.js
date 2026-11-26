@@ -61,6 +61,7 @@ const STRINGS = {
     "gallery.lead": "Da concentração à dispersão.",
     "gallery.video": "Vídeo",
     "gallery.placeholder": "Foto em breve",
+    "gallery.illustration": "Ilustração",
 
     "tour.title": "Turismo e experiências",
     "tour.lead": "Roteiros, mapa e dicas para quem vem curtir o Rio.",
@@ -240,6 +241,7 @@ const STRINGS = {
     "gallery.lead": "From the gathering to the last beat.",
     "gallery.video": "Video",
     "gallery.placeholder": "Photo coming soon",
+    "gallery.illustration": "Illustration",
 
     "tour.title": "Travel and experiences",
     "tour.lead": "Itineraries, a map and tips for enjoying Rio.",

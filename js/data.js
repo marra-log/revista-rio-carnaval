@@ -124,6 +124,8 @@ const THEMES = {
 const ARTICLES = [
   {
     slug: "primeira-vez-na-sapucai",
+    art: "sambodromo",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/primeira-vez-na-sapucai.jpg"
     category: "desfiles",
     date: "2026-11-20",
     author: "Redação",
@@ -150,6 +152,8 @@ const ARTICLES = [
   },
   {
     slug: "enredo-samba-enredo",
+    art: "bandeira",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/enredo-samba-enredo.jpg"
     category: "desfiles",
     date: "2026-11-14",
     author: "Redação",
@@ -175,6 +179,8 @@ const ARTICLES = [
   },
   {
     slug: "blocos-sem-perrengue",
+    art: "bloco",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/blocos-sem-perrengue.jpg"
     category: "blocos",
     date: "2026-11-08",
     author: "Redação",
@@ -200,6 +206,8 @@ const ARTICLES = [
   },
   {
     slug: "ensaios-tecnicos",
+    art: "bateria",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/ensaios-tecnicos.jpg"
     category: "bastidores",
     date: "2026-11-02",
     author: "Redação",
@@ -223,6 +231,8 @@ const ARTICLES = [
   },
   {
     slug: "pos-carnaval-roteiros",
+    art: "rio",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/pos-carnaval-roteiros.jpg"
     category: "turismo",
     date: "2026-10-28",
     author: "Redação",
@@ -248,6 +258,8 @@ const ARTICLES = [
   },
   {
     slug: "coluna-barracao",
+    art: "barracao",               // ilustração usada enquanto não houver foto
+    img: "",                  // foto da matéria, ex.: "assets/fotos/coluna-barracao.jpg"
     category: "colunas",
     date: "2026-10-20",
     author: "Coluna da Redação",
@@ -304,14 +316,14 @@ const EVENT_TYPES = {
    img: caminho da foto (ex.: "assets/galeria/foto1.jpg")
    youtube: id do vídeo (ex.: "dQw4w9WgXcQ") para itens de vídeo */
 const GALLERY = [
-  { type: "photo", img: "", tone: "#F04E8C", caption: { pt: "Comissão de frente na concentração", en: "Front commission before the parade" } },
-  { type: "photo", img: "", tone: "#F6B819", caption: { pt: "Detalhe de fantasia", en: "Costume detail" } },
-  { type: "video", youtube: "", tone: "#1B1F5E", caption: { pt: "Bateria no ensaio técnico", en: "Drum section at rehearsal" } },
-  { type: "photo", img: "", tone: "#0E8A5F", caption: { pt: "Bloco no Centro", en: "Street party downtown" } },
-  { type: "photo", img: "", tone: "#F04E8C", caption: { pt: "Carro alegórico no barracão", en: "Float in the workshop" } },
-  { type: "photo", img: "", tone: "#F6B819", caption: { pt: "Porta-bandeira", en: "Flag-bearer" } },
-  { type: "video", youtube: "", tone: "#0E8A5F", caption: { pt: "Bastidores da Cidade do Samba", en: "Inside Cidade do Samba" } },
-  { type: "photo", img: "", tone: "#1B1F5E", caption: { pt: "Pôr do sol no Arpoador", en: "Sunset at Arpoador" } }
+  { type: "photo", img: "", art: "mascara", caption: { pt: "Comissão de frente na concentração", en: "Front commission before the parade" } },
+  { type: "photo", img: "", art: "plumas", caption: { pt: "Detalhe de fantasia", en: "Costume detail" } },
+  { type: "video", youtube: "", art: "bateria", caption: { pt: "Bateria no ensaio técnico", en: "Drum section at rehearsal" } },
+  { type: "photo", img: "", art: "bloco", caption: { pt: "Bloco no Centro", en: "Street party downtown" } },
+  { type: "photo", img: "", art: "barracao", caption: { pt: "Carro alegórico no barracão", en: "Float in the workshop" } },
+  { type: "photo", img: "", art: "bandeira", caption: { pt: "Porta-bandeira", en: "Flag-bearer" } },
+  { type: "video", youtube: "", art: "sambodromo", caption: { pt: "Noite de desfile na Sapucaí", en: "Parade night at the Sambadrome" } },
+  { type: "photo", img: "", art: "arpoador", caption: { pt: "Pôr do sol no Arpoador", en: "Sunset at Arpoador" } }
 ];
 
 /* ---------- TURISMO ---------- */
@@ -445,13 +457,34 @@ const PLANS = [
 
 /* ---------- LOJA ---------- */
 const PRODUCTS = [
-  { id: "camiseta", price: 79.9, tone: "#F04E8C", glyph: "shirt", name: { pt: "Camiseta oficial 2027", en: "Official 2027 T-shirt" } },
-  { id: "impressa", price: 39.9, tone: "#1B1F5E", glyph: "mag", name: { pt: "Edição impressa Carnaval 2027", en: "Carnival 2027 print issue" } },
-  { id: "bone", price: 59.9, tone: "#0E8A5F", glyph: "cap", name: { pt: "Boné bordado", en: "Embroidered cap" } },
-  { id: "leque", price: 24.9, tone: "#F6B819", glyph: "fan", name: { pt: "Leque de bloco", en: "Street-party fan" } },
-  { id: "caneca", price: 44.9, tone: "#F04E8C", glyph: "mug", name: { pt: "Caneca Sapucaí", en: "Sambadrome mug" } },
-  { id: "poster", price: 34.9, tone: "#0E8A5F", glyph: "poster", name: { pt: "Pôster da capa", en: "Cover poster" } }
+  { id: "camiseta", price: 79.9, tone: "#F04E8C", art: "shirt", img: "", name: { pt: "Camiseta oficial 2027", en: "Official 2027 T-shirt" } },
+  { id: "impressa", price: 39.9, tone: "#1B1F5E", art: "cover", img: "", name: { pt: "Edição impressa Carnaval 2027", en: "Carnival 2027 print issue" } },
+  { id: "bone", price: 59.9, tone: "#0E8A5F", art: "cap", img: "", name: { pt: "Boné bordado", en: "Embroidered cap" } },
+  { id: "leque", price: 24.9, tone: "#F6B819", art: "fan", img: "", name: { pt: "Leque de bloco", en: "Street-party fan" } },
+  { id: "caneca", price: 44.9, tone: "#F04E8C", art: "mug", img: "", name: { pt: "Caneca Sapucaí", en: "Sambadrome mug" } },
+  { id: "poster", price: 34.9, tone: "#0E8A5F", art: "poster", img: "", name: { pt: "Pôster da capa", en: "Cover poster" } }
 ];
+
+/* ---------- BANNERS DE ANUNCIANTES ----------
+   Quando um anunciante fechar, preencha img (computador, 1200x300)
+   e imgMobile (celular, 640x320) e o link. Vazio = mostra o anúncio
+   da própria revista ("anuncie aqui"). */
+const BANNERS = {
+  topo: {
+    img: "", imgMobile: "", link: "", alt: "",
+    art: "rio",
+    title: { pt: "Seu anúncio para quem vem ao Rio no Carnaval", en: "Your ad in front of Carnival visitors to Rio" },
+    text: { pt: "Banner no site e na revista digital, para leitores do Brasil e do exterior.", en: "Banner on the website and in the digital issue, for readers in Brazil and abroad." },
+    cta: { pt: "Anunciar", en: "Advertise" }
+  },
+  meio: {
+    img: "", imgMobile: "", link: "", alt: "",
+    art: "sambodromo",
+    title: { pt: "Patrocine a cobertura do Carnaval 2027", en: "Sponsor our Carnival 2027 coverage" },
+    text: { pt: "Sua marca nas noites de desfile, na agenda e na newsletter.", en: "Your brand on parade nights, in the calendar and in the newsletter." },
+    cta: { pt: "Ver formatos", en: "See formats" }
+  }
+};
 
 /* ---------- ANUNCIE ---------- */
 const AD_FORMATS = [

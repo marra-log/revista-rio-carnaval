@@ -1,9 +1,9 @@
 /* Service worker: leitura offline (PWA)
    Aumente a versão sempre que publicar mudanças no site. */
-const VERSION = "rc-v1";
+const VERSION = "rc-v2";
 const SHELL = [
   "./", "index.html", "css/style.css",
-  "js/data.js", "js/i18n.js", "js/flipbook.js", "js/app.js",
+  "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/app.js",
   "vendor/page-flip.browser.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
   "assets/fonts/unbounded-latin-500-normal.woff2", "assets/fonts/unbounded-latin-700-normal.woff2", "assets/fonts/unbounded-latin-800-normal.woff2",
   "assets/fonts/instrument-sans-latin-400-normal.woff2", "assets/fonts/instrument-sans-latin-600-normal.woff2",

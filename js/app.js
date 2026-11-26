@@ -65,6 +65,7 @@ function applyStrings() {
 function renderHero() {
   const ed = currentEdition();
   $("#heroCoverArt").innerHTML = coverHTML(ed);
+  if (!$("#heroSky").innerHTML) $("#heroSky").innerHTML = ART.skyline();
   $("#heroCover").setAttribute("aria-label", `${t("hero.read")}: ${tx(ed.title)}`);
   $("#heroEdMeta").textContent = `${t("arch.number")} ${ed.number}`;
   $("#heroPdf").hidden = !ed.pdf;
@@ -80,6 +81,11 @@ function chips(el, items, active, onPick) {
   $$(".chip", el).forEach(b => b.onclick = () => onPick(b.dataset.k));
 }
 
+/* foto real se houver; senão, a ilustração */
+function mediaHTML(item, alt = "") {
+  return item.img ? `<img src="${esc(item.img)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : ART.scene(item.art);
+}
+
 function renderNews() {
   const cats = [...new Set(ARTICLES.map(a => a.category))];
   chips($("#newsFilters"), [["all", t("news.all")], ...cats.map(c => [c, tx(CATEGORIES[c])])], state.newsCat, k => { state.newsCat = k; renderNews(); });
@@ -87,9 +93,8 @@ function renderNews() {
   $("#newsList").innerHTML = list.map((a, i) => `
     <article class="story${i === 0 ? " story-lead" : ""}" style="--tone:${a.color}">
       <a href="#materia/${a.slug}" class="story-link">
-        <div class="story-art" aria-hidden="true"><span>${esc(tx(CATEGORIES[a.category]))}</span></div>
+        <div class="story-art">${mediaHTML(a)}<span class="story-pill">${esc(tx(CATEGORIES[a.category]))}</span></div>
         <div class="story-text">
-          <p class="story-cat">${esc(tx(CATEGORIES[a.category]))}</p>
           <h3>${esc(tx(a.title))}</h3>
           <p class="story-sum">${esc(tx(a.summary))}</p>
           <p class="story-meta">${fmtDate(a.date)}, ${a.readMin} ${t("news.min")}</p>
@@ -104,6 +109,7 @@ function openArticle(slug) {
   const rating = store.get("ratings", {})[slug] || 0;
   openModal(`
     <article class="read" style="--tone:${a.color}">
+      <div class="read-art">${mediaHTML(a, tx(a.title))}</div>
       <header class="read-head">
         <p class="story-cat">${esc(tx(CATEGORIES[a.category]))}</p>
         <h2 id="modalTitle">${esc(tx(a.title))}</h2>
@@ -219,22 +225,21 @@ function filterArchive() {
 }
 
 /* ---------- GALERIA ---------- */
-function tileBG(item, i) {
-  return item.img ? `background-image:url('${item.img}')` : `--tone:${item.tone};--rot:${(i * 47) % 360}deg`;
-}
 function renderGallery() {
   $("#galleryList").innerHTML = GALLERY.map((g, i) => `
-    <button type="button" class="g-tile${g.img ? " has-img" : ""}${i % 5 === 0 ? " g-big" : ""}" data-g="${i}" style="${tileBG(g, i)}">
+    <button type="button" class="g-tile${i % 8 === 0 ? " g-big" : i % 8 === 5 ? " g-wide" : ""}" data-g="${i}">
+      ${mediaHTML(g, tx(g.caption))}
       ${g.type === "video" ? `<span class="g-play"><svg><use href="#i-play"/></svg><span class="sr">${t("gallery.video")}</span></span>` : ""}
+      ${g.img ? "" : `<span class="g-tag">${t("gallery.illustration")}</span>`}
       <span class="g-cap">${esc(tx(g.caption))}</span>
     </button>`).join("");
   $$("[data-g]").forEach(b => b.onclick = () => {
     const g = GALLERY[+b.dataset.g];
     let media;
     if (g.type === "video" && g.youtube) media = `<div class="lb-video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(g.youtube)}?autoplay=1" title="${esc(tx(g.caption))}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
-    else if (g.img) media = `<img class="lb-img" src="${g.img}" alt="${esc(tx(g.caption))}">`;
-    else media = `<div class="lb-ph g-tile" style="${tileBG(g, +b.dataset.g)}"><span class="g-cap">${t("gallery.placeholder")}</span></div>`;
-    openModal(`${media}<p class="lb-cap" id="modalTitle">${esc(tx(g.caption))}</p>`, "modal-lightbox");
+    else if (g.img) media = `<img class="lb-img" src="${esc(g.img)}" alt="${esc(tx(g.caption))}">`;
+    else media = `<div class="lb-art">${ART.scene(g.art)}</div>`;
+    openModal(`${media}<p class="lb-cap" id="modalTitle">${esc(tx(g.caption))}${g.img ? "" : ` <span class="muted-light">(${t("gallery.illustration").toLowerCase()})</span>`}</p>`, "modal-lightbox");
   });
 }
 
@@ -308,8 +313,7 @@ function renderPoll() {
 }
 
 function renderInsta() {
-  const tones = ["#F04E8C", "#F6B819", "#0E8A5F", "#1B1F5E", "#F6B819", "#F04E8C"];
-  $("#instaGrid").innerHTML = tones.map((c, i) => `<span class="g-tile" style="--tone:${c};--rot:${i * 61}deg"></span>`).join("");
+  $("#instaGrid").innerHTML = ["sambodromo", "plumas", "bloco", "bateria", "arpoador", "mascara"].map(n => `<span class="insta-tile">${ART.scene(n)}</span>`).join("");
   const url = `https://www.instagram.com/${CONFIG.instagram}`;
   $("#instaLink").href = url; $("#footInsta").href = url;
 }
@@ -355,18 +359,16 @@ function renderPlans() {
 }
 
 /* ---------- LOJA ---------- */
-const GLYPHS = {
-  shirt: '<path d="M30 20 L45 12 Q50 20 55 12 L70 20 L80 35 L68 40 L68 85 L32 85 L32 40 L20 35 Z"/>',
-  mag: '<rect x="28" y="12" width="44" height="74" rx="2"/><rect x="34" y="20" width="32" height="9" style="fill:var(--tone)"/><path d="M36 70 L50 46 L64 70 Z" style="fill:var(--tone)" opacity=".7"/>',
-  cap: '<path d="M22 58 Q22 28 50 28 Q78 28 78 58 Z"/><path d="M50 58 L88 62 Q80 70 50 66 Z"/>',
-  fan: '<path d="M50 80 L18 34 Q50 10 82 34 Z"/><path d="M50 80 L50 22 M50 80 L34 26 M50 80 L66 26" stroke="#fff" stroke-width="2" opacity=".6"/>',
-  mug: '<rect x="26" y="26" width="40" height="52" rx="6"/><path d="M66 36 Q84 36 84 50 Q84 64 66 64" fill="none" stroke-width="7" stroke="currentColor"/>',
-  poster: '<rect x="24" y="14" width="52" height="72"/><circle cx="50" cy="44" r="14" style="fill:var(--tone)" opacity=".75"/><rect x="32" y="66" width="36" height="6" style="fill:var(--tone)" opacity=".75"/>'
-};
+function productArt(p) {
+  if (p.img) return `<img src="${esc(p.img)}" alt="" loading="lazy">`;
+  if (p.art === "cover") return `<span class="pa-cover">${coverHTML(currentEdition())}</span>`;
+  if (p.art === "poster") return `<span class="pa-poster">${coverHTML(currentEdition())}</span>`;
+  return ART.product(p.art);
+}
 function renderShop() {
   $("#productList").innerHTML = PRODUCTS.map(p => `
     <article class="product">
-      <div class="product-art" style="--tone:${p.tone}" aria-hidden="true"><svg viewBox="0 0 100 100" fill="currentColor">${GLYPHS[p.glyph] || ""}</svg></div>
+      <div class="product-art" style="--tone:${p.tone}" aria-hidden="true">${productArt(p)}</div>
       <h3>${esc(tx(p.name))}</h3>
       <p class="price">${money(p.price)}</p>
       <button type="button" class="btn btn-small btn-dark" data-add="${p.id}">${t("shop.add")}</button>
@@ -400,6 +402,26 @@ function openCart() {
     const lines = items.map(x => `${x.q}x ${tx(x.p.name)} (${money(x.p.price * x.q)})`).join("\n");
     c.href = whatsLink(`${LANG === "pt" ? "Olá! Quero fazer este pedido na loja da revista:" : "Hi! I'd like to order from the magazine shop:"}\n${lines}\n${t("cart.total")}: ${money(total)}`);
   }
+}
+
+/* ---------- BANNERS ---------- */
+function renderBanners() {
+  Object.entries(BANNERS).forEach(([slot, b]) => {
+    const el = document.getElementById("banner-" + slot); if (!el) return;
+    if (b.img) {
+      el.innerHTML = `<span class="adslot-label">${t("ad.label")}</span>
+        <a class="banner-img" href="${esc(b.link || "#")}" target="_blank" rel="noopener sponsored">
+          <picture>${b.imgMobile ? `<source media="(max-width: 640px)" srcset="${esc(b.imgMobile)}">` : ""}<img src="${esc(b.img)}" alt="${esc(b.alt || "")}" loading="lazy"></picture>
+        </a>`;
+      return;
+    }
+    el.innerHTML = `<span class="adslot-label">${t("ad.label")}</span>
+      <a class="banner banner-${slot}" href="#anuncie">
+        <span class="banner-art">${ART.scene(b.art)}</span>
+        <span class="banner-text"><b>${esc(tx(b.title))}</b><span>${esc(tx(b.text))}</span></span>
+        <span class="btn btn-small ${slot === "meio" ? "btn-sub" : "btn-primary"}">${esc(tx(b.cta))}</span>
+      </a>`;
+  });
 }
 
 /* ---------- ANUNCIE ---------- */
@@ -487,7 +509,7 @@ function renderAll() {
   applyStrings();
   renderHero(); renderNews(); renderAgenda(); renderArchive(true); renderGallery();
   renderRoutes(); renderMapFilters(); drawMarkers(); renderTips();
-  renderPoll(); renderInsta(); renderPlans(); renderShop(); renderAds();
+  renderPoll(); renderInsta(); renderPlans(); renderShop(); renderAds(); renderBanners();
   $("#footWhats").href = whatsLink(); $("#whatsFloat").href = whatsLink();
   $("#footMail").href = "mailto:" + CONFIG.email; $("#footMail").textContent = CONFIG.email;
   $("#year").textContent = new Date().getFullYear();
