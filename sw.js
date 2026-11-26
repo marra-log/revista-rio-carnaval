@@ -1,13 +1,13 @@
 /* Service worker: leitura offline (PWA)
    Aumente a versão sempre que publicar mudanças no site. */
-const VERSION = "rc-v2";
+const VERSION = "rc-v3";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/app.js",
   "vendor/page-flip.browser.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
-  "assets/fonts/unbounded-latin-500-normal.woff2", "assets/fonts/unbounded-latin-700-normal.woff2", "assets/fonts/unbounded-latin-800-normal.woff2",
+  "assets/fonts/playfair-display-latin-600-normal.woff2", "assets/fonts/playfair-display-latin-700-normal.woff2", "assets/fonts/playfair-display-latin-800-normal.woff2",
   "assets/fonts/instrument-sans-latin-400-normal.woff2", "assets/fonts/instrument-sans-latin-600-normal.woff2",
-  "assets/icons/icon.svg", "assets/icons/icon-192.png", "manifest.webmanifest"
+  "assets/logo/logo-rio-branco.png", "assets/icons/icon-192.png", "manifest.webmanifest"
 ];
 
 self.addEventListener("install", e => {
@@ -32,6 +32,8 @@ self.addEventListener("fetch", e => {
   // arquivos: cache primeiro, depois rede
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
     if (r.ok && (url.pathname.includes("/vendor/") || url.pathname.includes("/assets/"))) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+    // páginas das revistas já abertas ficam guardadas para ler offline
+    if (r.ok && url.pathname.includes("/edicoes/")) { const copy = r.clone(); caches.open("rc-edicoes").then(c => c.put(req, copy)); }
     return r;
   })));
 });

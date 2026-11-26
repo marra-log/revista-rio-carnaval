@@ -9,129 +9,121 @@
 
 const CONFIG = {
   // Troque pelos dados reais do cliente
-  whatsapp: "5521900000000",            // DDI + DDD + número, só dígitos
-  email: "contato@revistariocarnaval.com.br",
+  whatsapp: "5521984782381",            // DDI + DDD + número, só dígitos
+  phone: "(21) 98478-2381",
+  email: "nexusdigitalcorp@gmail.com",
+  address: "Avenida Alfredo Balthazar da Silveira, 580, sala 281 B, Barra World Shopping, Recreio dos Bandeirantes, Rio de Janeiro/RJ, CEP 22790-710",
   instagram: "revistariocarnaval",
   formEndpoint: "",                     // URL que recebe newsletter/contato (ex.: Formspree). Vazio = salva só no aparelho
   carnavalStart: "2027-02-06T00:00:00-03:00" // sábado de Carnaval 2027
 };
 
-/* ---------- EDIÇÕES (revista digital + hemeroteca) ----------
-   type: "web"  -> páginas montadas em HTML (lista "pages")
-   type: "pdf"  -> informe "pdf" com o caminho do arquivo em /edicoes
-   premium: true -> download do PDF só para assinantes            */
-const EDITIONS = [
-  {
-    id: "carnaval-2027",
-    number: 14,
-    year: 2027,
-    current: true,
-    type: "web",
-    premium: false,
-    pdf: "edicoes/carnaval-2027.pdf",
-    themes: ["desfiles", "blocos", "turismo"],
-    palette: ["#F04E8C", "#F6B819", "#1B1F5E"],
-    title: { pt: "Carnaval 2027", en: "Carnival 2027" },
-    subtitle: { pt: "Edição de verão", en: "Summer issue" },
-    month: { pt: "Dezembro de 2026", en: "December 2026" },
-    coverLines: {
-      pt: ["Guia da Sapucaí para a primeira vez", "Os blocos que valem acordar cedo", "Roteiro de 5 dias no Rio"],
-      en: ["Your first night at the Sambadrome", "Street parties worth waking up for", "Five days in Rio"]
-    },
-    pages: [
-      { kind: "toc" },
-      { kind: "article", ref: "primeira-vez-na-sapucai" },
-      { kind: "article", ref: "enredo-samba-enredo" },
-      { kind: "ad" },
-      { kind: "article", ref: "blocos-sem-perrengue" },
-      { kind: "article", ref: "ensaios-tecnicos" },
-      { kind: "article", ref: "pos-carnaval-roteiros" },
-      { kind: "article", ref: "coluna-barracao" },
-      { kind: "back" }
-    ]
-  },
-  {
-    id: "carnaval-2026",
-    number: 13,
-    year: 2026,
-    type: "pdf",
-    premium: true,
-    pdf: "edicoes/exemplo-carnaval-2026.pdf",
-    themes: ["desfiles", "bastidores"],
-    palette: ["#0E8A5F", "#F04E8C", "#FFFFFF"],
-    title: { pt: "Carnaval 2026", en: "Carnival 2026" },
-    subtitle: { pt: "Cobertura dos desfiles", en: "Parade coverage" },
-    month: { pt: "Fevereiro de 2026", en: "February 2026" },
-    coverLines: { pt: ["Noite a noite na Avenida", "Bastidores dos barracões"], en: ["Night by night on the Avenue", "Inside the float workshops"] },
-    // páginas usadas só para gerar o PDF de exemplo; a leitura usa o PDF acima
-    pages: [{ kind: "toc" }, { kind: "article", ref: "enredo-samba-enredo" }, { kind: "article", ref: "ensaios-tecnicos" }, { kind: "ad" }, { kind: "article", ref: "coluna-barracao" }, { kind: "back" }]
-  },
-  {
-    id: "turismo-2025",
-    number: 12,
-    year: 2025,
-    type: "web",
-    premium: false,
-    themes: ["turismo", "gastronomia"],
-    palette: ["#F6B819", "#0E8A5F", "#1B1F5E"],
-    title: { pt: "Rio fora do Carnaval", en: "Rio beyond Carnival" },
-    subtitle: { pt: "Especial turismo", en: "Travel special" },
-    month: { pt: "Julho de 2025", en: "July 2025" },
-    coverLines: { pt: ["Mirantes, praias e botecos", "O Rio de trem e metrô"], en: ["Viewpoints, beaches and bars", "Rio by train and metro"] },
-    pages: [{ kind: "toc" }, { kind: "article", ref: "pos-carnaval-roteiros" }, { kind: "ad" }, { kind: "back" }]
-  },
-  {
-    id: "carnaval-2025",
-    number: 11,
-    year: 2025,
-    type: "web",
-    premium: true,
-    themes: ["desfiles", "entrevistas"],
-    palette: ["#1B1F5E", "#F6B819", "#F04E8C"],
-    title: { pt: "Carnaval 2025", en: "Carnival 2025" },
-    subtitle: { pt: "As vozes da Avenida", en: "Voices of the Avenue" },
-    month: { pt: "Fevereiro de 2025", en: "February 2025" },
-    coverLines: { pt: ["Entrevistas com quem faz o desfile"], en: ["Interviews with the people behind the parade"] },
-    pages: [{ kind: "toc" }, { kind: "article", ref: "enredo-samba-enredo" }, { kind: "article", ref: "coluna-barracao" }, { kind: "back" }]
-  },
-  {
-    id: "blocos-2024",
-    number: 10,
-    year: 2024,
-    type: "web",
-    premium: false,
-    themes: ["blocos"],
-    palette: ["#F04E8C", "#0E8A5F", "#F6B819"],
-    title: { pt: "Bloco na rua", en: "Street parties" },
-    subtitle: { pt: "Especial blocos", en: "Street party special" },
-    month: { pt: "Janeiro de 2024", en: "January 2024" },
-    coverLines: { pt: ["Do Centro à Zona Sul"], en: ["From downtown to the beaches"] },
-    pages: [{ kind: "toc" }, { kind: "article", ref: "blocos-sem-perrengue" }, { kind: "back" }]
-  }
+/* ---------- REVISTAS (abas da hemeroteca) ---------- */
+const MAGAZINES = [
+  { id: "rio", name: "Rio Carnaval & Turismo", short: { pt: "Revista Rio", en: "Rio magazine" } },
+  { id: "go", name: "GO Business Carnival", short: { pt: "GO Business", en: "GO Business" } },
+  { id: "sampa", name: "Sampa", short: { pt: "Sampa", en: "Sampa" } }
 ];
 
-const THEMES = {
-  desfiles: { pt: "Desfiles", en: "Parades" },
-  blocos: { pt: "Blocos", en: "Street parties" },
-  turismo: { pt: "Turismo", en: "Travel" },
-  bastidores: { pt: "Bastidores", en: "Backstage" },
-  entrevistas: { pt: "Entrevistas", en: "Interviews" },
-  gastronomia: { pt: "Gastronomia", en: "Food" },
-  colunas: { pt: "Colunas", en: "Columns" }
-};
+/* ---------- EDIÇÕES ----------
+   Cada edição tem uma pasta em /edicoes com as páginas p001.jpg, p002.jpg...
+   e a capa capa.jpg (geradas a partir do PDF).
+   date: "AAAA-MM" define a ordem dentro da aba (da mais antiga para a mais nova).
+   size: largura e altura das páginas em pixels; pt: tamanho da página em pontos (para o PDF).
+   premium: true -> download só para assinantes.
+   soon: true -> edição anunciada, ainda sem páginas. */
+const EDITIONS = [
+  {
+    id: "rio-2027",
+    mag: "rio",
+    soon: true,
+    year: 2027,
+    date: "2027-01",
+    title: { pt: "Edição especial Carnaval 2027", en: "Carnival 2027 special issue" },
+    subtitle: { pt: "25 anos de revista", en: "25 years of the magazine" },
+    coverName: "Fabi Frota",
+    release: { pt: "Lançamento em janeiro de 2027", en: "Out in January 2027" },
+    note: { pt: "Edição especial Carnaval na Sapucaí, com distribuição no Rio de Janeiro e em São Paulo.", en: "Special Carnival at the Sambadrome issue, distributed in Rio de Janeiro and São Paulo." }
+  },
+  {
+    id: "go-business-2023",
+    mag: "go",
+    year: 2023,
+    date: "2023-02",
+    pages: 84, size: [919, 1300], pt: [595, 842],
+    premium: false,
+    title: { pt: "GO Business Carnival 2023", en: "GO Business Carnival 2023" },
+    subtitle: { pt: "Edição 03, Master", en: "Issue 03, Master" },
+    coverName: "Fernanda Lacerda"
+  },
+  {
+    id: "go-business-2025",
+    mag: "go",
+    year: 2025,
+    date: "2025-02",
+    pages: 68, size: [970, 1300], pt: [581.1, 779.5],
+    premium: false,
+    title: { pt: "GO Business Carnival 2025", en: "GO Business Carnival 2025" },
+    subtitle: { pt: "Edição de Carnaval", en: "Carnival issue" },
+    coverName: "Simone Sampaio"
+  },
+  {
+    id: "go-business-2026",
+    mag: "go",
+    year: 2026,
+    date: "2026-02",
+    pages: 64, size: [970, 1301], pt: [581.1, 779.5],
+    premium: false,
+    title: { pt: "GO Business Carnival 2026", en: "GO Business Carnival 2026" },
+    subtitle: { pt: "Edição de Carnaval", en: "Carnival issue" },
+    coverName: "Wanessa Felix"
+  },
+  {
+    id: "sampa-2025",
+    mag: "sampa",
+    year: 2025,
+    date: "2025-02",
+    pages: 68, size: [970, 1300], pt: [581.1, 779.5],
+    premium: false,
+    title: { pt: "Sampa 2025", en: "Sampa 2025" },
+    subtitle: { pt: "A rainha das rainhas", en: "The queen of queens" },
+    coverName: "Simone Sampaio"
+  },
+  {
+    id: "sampa-2026",
+    mag: "sampa",
+    year: 2026,
+    date: "2026-02",
+    pages: 64, size: [970, 1301], pt: [581.1, 779.5],
+    premium: false,
+    title: { pt: "Sampa 2026", en: "Sampa 2026" },
+    subtitle: { pt: "Edição de Carnaval", en: "Carnival issue" },
+    coverName: "Fabi Frota"
+  },
+  {
+    id: "midia-kit-2027",
+    mag: "kit",           // não aparece na estante; abre pelo Anuncie
+    year: 2027,
+    date: "2026-11",
+    pages: 12, size: [1601, 900], pt: [831.4, 467.7],
+    premium: false,
+    title: { pt: "Mídia kit Carnaval 2027", en: "Carnival 2027 media kit" },
+    subtitle: { pt: "Edição especial Carnaval na Sapucaí", en: "Carnival at the Sambadrome special issue" }
+  }
+];
 
 /* ---------- NOTÍCIAS / BLOG ---------- */
 const ARTICLES = [
   {
     slug: "primeira-vez-na-sapucai",
     art: "sambodromo",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/primeira-vez-na-sapucai.jpg"
+    img: "assets/fotos/guia-da-sapucai.jpg",                  // foto da matéria, ex.: "assets/fotos/primeira-vez-na-sapucai.jpg"
     category: "desfiles",
     date: "2026-11-20",
     author: "Redação",
     readMin: 6,
     featured: true,
-    color: "#F04E8C",
+    color: "#E3141B",
     title: { pt: "Primeira vez na Sapucaí: setor, ingresso e horário", en: "First time at the Sambadrome: sectors, tickets and timing" },
     summary: {
       pt: "Arquibancada, frisa ou camarote? O que levar, a que horas chegar e como voltar para casa depois da última escola.",
@@ -158,7 +150,7 @@ const ARTICLES = [
     date: "2026-11-14",
     author: "Redação",
     readMin: 5,
-    color: "#F6B819",
+    color: "#E9B526",
     title: { pt: "Enredo, samba-enredo e comissão de frente, sem complicação", en: "Theme, samba anthem and front commission, explained" },
     summary: {
       pt: "Os termos que os jurados usam para dar nota e que fazem você entender o desfile de outro jeito.",
@@ -185,7 +177,7 @@ const ARTICLES = [
     date: "2026-11-08",
     author: "Redação",
     readMin: 4,
-    color: "#0E8A5F",
+    color: "#2F7FC1",
     title: { pt: "Bloco de rua sem perrengue", en: "Street parties without the stress" },
     summary: {
       pt: "Água, protetor, celular guardado e um ponto de encontro combinado. O básico que salva o dia de folia.",
@@ -212,7 +204,7 @@ const ARTICLES = [
     date: "2026-11-02",
     author: "Redação",
     readMin: 3,
-    color: "#1B1F5E",
+    color: "#0D285C",
     title: { pt: "Ensaios técnicos: a prévia do desfile na Avenida", en: "Technical rehearsals: a preview on the Avenue" },
     summary: {
       pt: "Semanas antes do Carnaval, as escolas testam samba, bateria e evolução na própria Sapucaí.",
@@ -237,7 +229,7 @@ const ARTICLES = [
     date: "2026-10-28",
     author: "Redação",
     readMin: 5,
-    color: "#F6B819",
+    color: "#E9B526",
     title: { pt: "Depois da Quarta-feira de Cinzas: o Rio para descansar", en: "After Ash Wednesday: Rio at a slower pace" },
     summary: {
       pt: "Mirantes, trilhas leves, museus e praias mais calmas para quem fica na cidade depois da folia.",
@@ -264,7 +256,7 @@ const ARTICLES = [
     date: "2026-10-20",
     author: "Coluna da Redação",
     readMin: 3,
-    color: "#F04E8C",
+    color: "#E3141B",
     title: { pt: "O desfile começa meses antes, no barracão", en: "The parade starts months earlier, in the workshop" },
     summary: {
       pt: "Ferreiros, costureiras, escultores e aderecistas: o trabalho que ninguém vê na Avenida.",
@@ -374,9 +366,9 @@ const PLACES = [
 ];
 
 const PLACE_CATS = {
-  sambodromo: { pt: "Sambódromo e samba", en: "Sambadrome & samba", color: "#F04E8C" },
-  blocos: { pt: "Blocos", en: "Street parties", color: "#0E8A5F" },
-  turismo: { pt: "Pontos turísticos", en: "Sights", color: "#F6B819" }
+  sambodromo: { pt: "Sambódromo e samba", en: "Sambadrome & samba", color: "#E3141B" },
+  blocos: { pt: "Blocos", en: "Street parties", color: "#2F7FC1" },
+  turismo: { pt: "Pontos turísticos", en: "Sights", color: "#E9B526" }
 };
 
 const TIPS = [
@@ -457,12 +449,12 @@ const PLANS = [
 
 /* ---------- LOJA ---------- */
 const PRODUCTS = [
-  { id: "camiseta", price: 79.9, tone: "#F04E8C", art: "shirt", img: "", name: { pt: "Camiseta oficial 2027", en: "Official 2027 T-shirt" } },
-  { id: "impressa", price: 39.9, tone: "#1B1F5E", art: "cover", img: "", name: { pt: "Edição impressa Carnaval 2027", en: "Carnival 2027 print issue" } },
-  { id: "bone", price: 59.9, tone: "#0E8A5F", art: "cap", img: "", name: { pt: "Boné bordado", en: "Embroidered cap" } },
-  { id: "leque", price: 24.9, tone: "#F6B819", art: "fan", img: "", name: { pt: "Leque de bloco", en: "Street-party fan" } },
-  { id: "caneca", price: 44.9, tone: "#F04E8C", art: "mug", img: "", name: { pt: "Caneca Sapucaí", en: "Sambadrome mug" } },
-  { id: "poster", price: 34.9, tone: "#0E8A5F", art: "poster", img: "", name: { pt: "Pôster da capa", en: "Cover poster" } }
+  { id: "camiseta", price: 79.9, tone: "#E3141B", art: "shirt", img: "", name: { pt: "Camiseta oficial 2027", en: "Official 2027 T-shirt" } },
+  { id: "impressa", price: 39.9, tone: "#0D285C", art: "cover", img: "", name: { pt: "Edição impressa Rio Carnaval 2027", en: "Rio Carnival 2027 print issue" } },
+  { id: "bone", price: 59.9, tone: "#2F7FC1", art: "cap", img: "", name: { pt: "Boné bordado", en: "Embroidered cap" } },
+  { id: "leque", price: 24.9, tone: "#E9B526", art: "fan", img: "", name: { pt: "Leque de bloco", en: "Street-party fan" } },
+  { id: "caneca", price: 44.9, tone: "#E3141B", art: "mug", img: "", name: { pt: "Caneca Sapucaí", en: "Sambadrome mug" } },
+  { id: "poster", price: 34.9, tone: "#2F7FC1", art: "poster", img: "", name: { pt: "Pôster da capa", en: "Cover poster" } }
 ];
 
 /* ---------- BANNERS DE ANUNCIANTES ----------
@@ -488,8 +480,17 @@ const BANNERS = {
 
 /* ---------- ANUNCIE ---------- */
 const AD_FORMATS = [
-  { title: { pt: "Banner no site", en: "Website banner" }, spec: { pt: "Topo e meio das páginas, desktop e celular", en: "Top and mid-page, desktop and mobile" } },
-  { title: { pt: "Página na revista", en: "Magazine page" }, spec: { pt: "Página inteira ou meia página na edição digital e impressa", en: "Full or half page in the digital and print issue" } },
-  { title: { pt: "Conteúdo patrocinado", en: "Sponsored content" }, spec: { pt: "Matéria produzida pela redação, identificada como patrocinada", en: "Story produced by our newsroom, labelled as sponsored" } },
-  { title: { pt: "Newsletter e Instagram", en: "Newsletter & Instagram" }, spec: { pt: "Destaque na newsletter semanal e nos stories", en: "Feature in the weekly newsletter and stories" } }
+  { title: { pt: "Página simples", en: "Single page" }, price: 12000 },
+  { title: { pt: "Página dupla", en: "Double page" }, price: 15000, spec: { pt: "Valor total do espaço de duas páginas", en: "Total for the two-page spread" } },
+  { title: { pt: "Segunda capa", en: "Inside front cover" }, price: 20000 },
+  { title: { pt: "Terceira capa", en: "Inside back cover" }, price: 20000 },
+  { title: { pt: "Quarta capa", en: "Back cover" }, price: 22500 }
+];
+
+/* Números do mídia kit 2027 */
+const AD_FACTS = [
+  { big: "25", label: { pt: "anos de revista no mercado", en: "years in the market" } },
+  { big: "1,5 mi", label: { pt: "de pessoas circulando pelo Sambódromo", en: "people passing through the Sambadrome" } },
+  { big: "30 a 40 mil", label: { pt: "VIPs por noite nos principais camarotes", en: "VIPs per night in the main boxes" } },
+  { big: "RJ e SP", label: { pt: "distribuição no eixo Rio de Janeiro e São Paulo", en: "distribution in Rio de Janeiro and São Paulo" } }
 ];

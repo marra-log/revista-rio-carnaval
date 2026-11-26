@@ -6,13 +6,15 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const state = {
   newsCat: "all",
+  archMag: "rio",
   agendaType: "all",
   routeKey: "antes",
   mapCats: new Set(Object.keys(PLACE_CATS)),
   cart: store.get("cart", {})
 };
 
-const currentEdition = () => EDITIONS.find(e => e.current) || EDITIONS[0];
+const currentEdition = () => EDITIONS.find(e => e.soon) || EDITIONS[0];
+const MEDIA_KIT_ID = "midia-kit-2027";
 
 /* ---------- utilidades de interface ---------- */
 let toastTimer;
@@ -38,8 +40,9 @@ function closeModal() { const m = $("#modal"); if (m.open) m.close(); }
 
 function isMember() { return !!store.get("member", false); }
 
-function downloadEdition(ed) {
-  if (!ed || !ed.pdf) { toast(t("reader.noPdf")); return; }
+let pdfBusy = false;
+async function downloadEdition(ed) {
+  if (!ed || !(ed.pdf || ed.pages)) { toast(t("reader.noPdf")); return; }
   if (ed.premium && !isMember()) {
     openModal(`<div class="m-pad m-center"><svg class="ic ic-big"><use href="#i-lock"/></svg>
       <h2 id="modalTitle">${t("paywall.title")}</h2><p>${t("paywall.text")}</p>
@@ -47,9 +50,18 @@ function downloadEdition(ed) {
     if ($("#reader").open) $("#reader").close();
     return;
   }
-  const a = document.createElement("a");
-  a.href = ed.pdf; a.download = ed.pdf.split("/").pop();
-  document.body.appendChild(a); a.click(); a.remove();
+  const save = (href, name) => { const a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+  if (ed.pdf) { save(ed.pdf, ed.pdf.split("/").pop()); return; }
+  if (pdfBusy) return;
+  pdfBusy = true;
+  try {
+    const blob = await buildPdf(ed, (i, n) => toast(`${t("reader.pdfBuilding")} ${i}/${n}`));
+    const url = URL.createObjectURL(blob);
+    save(url, `${ed.id}.pdf`);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(t("reader.pdfReady"));
+  } catch (e) { console.warn(e); toast(t("reader.error")); }
+  pdfBusy = false;
 }
 
 /* ---------- textos fixos ---------- */
@@ -63,12 +75,8 @@ function applyStrings() {
 
 /* ---------- HERO ---------- */
 function renderHero() {
-  const ed = currentEdition();
-  $("#heroCoverArt").innerHTML = coverHTML(ed);
   if (!$("#heroSky").innerHTML) $("#heroSky").innerHTML = ART.skyline();
-  $("#heroCover").setAttribute("aria-label", `${t("hero.read")}: ${tx(ed.title)}`);
-  $("#heroEdMeta").textContent = `${t("arch.number")} ${ed.number}`;
-  $("#heroPdf").hidden = !ed.pdf;
+  $("#heroCover").setAttribute("aria-label", t("hero.kit"));
   const days = Math.ceil((new Date(CONFIG.carnavalStart) - new Date()) / 86400000);
   $("#countdown").innerHTML = days > 0
     ? `<b>${days}</b> <span>${t("hero.countdown")}</span>`
@@ -184,43 +192,79 @@ function renderAgenda() {
   });
 }
 
-/* ---------- EDIÇÕES ---------- */
+/* ---------- EDIÇÕES (abas por revista) ---------- */
+const shelfEditions = () => EDITIONS.filter(e => e.mag !== "kit");
+
 function renderArchive(keepFilters) {
-  const yearSel = $("#archYear"), themeSel = $("#archTheme");
-  const y = keepFilters ? yearSel.value : "", th = keepFilters ? themeSel.value : "";
-  const years = [...new Set(EDITIONS.map(e => e.year))].sort((a, b) => b - a);
+  const tabs = $("#magTabs");
+  tabs.innerHTML = MAGAZINES.map(m => {
+    const n = shelfEditions().filter(e => e.mag === m.id && !e.soon).length;
+    const on = m.id === state.archMag;
+    return `<button type="button" role="tab" id="mag-${m.id}" aria-selected="${on}" aria-controls="archList" tabindex="${on ? 0 : -1}" data-mag="${m.id}">${esc(m.name)}<span>${n ? n + " " + (n === 1 ? t("arch.issue") : t("arch.issues")) : t("arch.soon")}</span></button>`;
+  }).join("");
+  const ids = MAGAZINES.map(m => m.id);
+  $$("[data-mag]", tabs).forEach(b => {
+    b.onclick = () => { state.archMag = b.dataset.mag; renderArchive(true); };
+    b.onkeydown = e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const i = ids.indexOf(state.archMag); state.archMag = ids[(i + (e.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length];
+      renderArchive(true); $(`#mag-${state.archMag}`).focus();
+    };
+  });
+  $("#archList").setAttribute("aria-labelledby", `mag-${state.archMag}`);
+  const yearSel = $("#archYear");
+  const y = keepFilters ? yearSel.value : "";
+  const years = [...new Set(shelfEditions().filter(e => e.mag === state.archMag).map(e => e.year))].sort((a, b) => a - b);
   yearSel.innerHTML = `<option value="">${t("arch.anyYear")}</option>` + years.map(v => `<option>${v}</option>`).join("");
-  const themes = [...new Set(EDITIONS.flatMap(e => e.themes))];
-  themeSel.innerHTML = `<option value="">${t("arch.anyTheme")}</option>` + themes.map(k => `<option value="${k}">${esc(tx(THEMES[k]))}</option>`).join("");
-  yearSel.value = y; themeSel.value = th;
+  yearSel.value = years.includes(+y) ? y : "";
   filterArchive();
 }
 
+function issueCard(e) {
+  const tags = (e.soon ? `<span class="tag tag-gold">${t("arch.soon")}</span>` : "") + (e.premium ? `<span class="tag"><svg class="ic"><use href="#i-lock"/></svg>${t("arch.premium")}</span>` : "");
+  if (e.soon) return `
+    <article class="issue issue-soon">
+      <div class="issue-cover issue-cover-static">${coverHTML(e)}</div>
+      <div class="issue-info">
+        <p class="issue-tags">${tags}</p>
+        <h3>${esc(tx(e.title))}</h3>
+        <p>${esc(tx(e.note))}</p>
+        <p class="issue-release">${esc(tx(e.release))}${e.coverName ? `. ${t("arch.onCover")} ${esc(e.coverName)}` : ""}</p>
+        <div class="issue-actions">
+          <a class="btn btn-small btn-primary" href="#comunidade">${t("arch.notify")}</a>
+          <button type="button" class="btn btn-small btn-ghost-light" data-read="${MEDIA_KIT_ID}">${t("arch.kit")}</button>
+        </div>
+      </div>
+    </article>`;
+  return `
+    <article class="issue">
+      <button type="button" class="issue-cover" data-read="${e.id}" aria-label="${t("arch.read")}: ${esc(tx(e.title))}">${coverHTML(e)}</button>
+      <div class="issue-info">
+        <p class="issue-tags">${tags}</p>
+        <h3>${esc(tx(e.title))}</h3>
+        <p>${esc(tx(e.subtitle))}${e.coverName ? `<br>${t("arch.cover")} ${esc(e.coverName)}` : ""}</p>
+        <div class="issue-actions">
+          <button type="button" class="btn btn-small btn-primary" data-read="${e.id}">${t("arch.read")}</button>
+          <button type="button" class="icon-btn" data-dl="${e.id}" aria-label="${t("reader.download")}: ${esc(tx(e.title))}" title="${t("reader.download")}"><svg><use href="#i-download"/></svg></button>
+          <span class="issue-pages">${e.pages} ${t("arch.pages")}</span>
+        </div>
+      </div>
+    </article>`;
+}
+
 function filterArchive() {
-  const q = $("#archQ").value.trim().toLowerCase(), y = $("#archYear").value, th = $("#archTheme").value;
-  const list = EDITIONS.filter(e => {
-    const hay = [tx(e.title), tx(e.subtitle), tx(e.month), e.year, ...e.themes.map(k => tx(THEMES[k])), ...(tx(e.coverLines) || [])].join(" ").toLowerCase();
-    return (!q || hay.includes(q)) && (!y || String(e.year) === y) && (!th || e.themes.includes(th));
-  }).sort((a, b) => b.number - a.number);
+  const q = $("#archQ").value.trim().toLowerCase(), y = $("#archYear").value;
+  const list = shelfEditions().filter(e => {
+    const hay = [tx(e.title), tx(e.subtitle), e.year, e.coverName || "", MAGAZINES.find(m => m.id === e.mag).name].join(" ").toLowerCase();
+    return e.mag === state.archMag && (!q || hay.includes(q)) && (!y || String(e.year) === y);
+  }).sort((a, b) => a.date.localeCompare(b.date));   // ordem crescente: da mais antiga para a mais nova
   if (!list.length) {
     $("#archList").innerHTML = `<div class="empty"><p>${t("arch.empty")}</p><button class="btn btn-ghost-light" type="button" id="archClear">${t("arch.clear")}</button></div>`;
     $("#archClear").onclick = () => { $("#archForm").reset(); filterArchive(); };
     return;
   }
-  $("#archList").innerHTML = list.map(e => `
-    <article class="issue${e.current ? " issue-current" : ""}">
-      <button type="button" class="issue-cover" data-read="${e.id}" aria-label="${t("arch.read")}: ${esc(tx(e.title))}">${coverHTML(e)}</button>
-      <div class="issue-info">
-        <p class="issue-tags">${e.current ? `<span class="tag tag-gold">${t("arch.current")}</span>` : ""}${e.premium ? `<span class="tag"><svg class="ic"><use href="#i-lock"/></svg>${t("arch.premium")}</span>` : ""}</p>
-        <h3>${esc(tx(e.title))}</h3>
-        <p>${esc(tx(e.subtitle))}, ${esc(tx(e.month))}</p>
-        <div class="issue-actions">
-          <button type="button" class="btn btn-small btn-primary" data-read="${e.id}">${t("arch.read")}</button>
-          ${e.pdf ? `<button type="button" class="icon-btn" data-dl="${e.id}" aria-label="${t("reader.download")}: ${esc(tx(e.title))}"><svg><use href="#i-download"/></svg></button>` : ""}
-        </div>
-      </div>
-    </article>`).join("");
-  $$("[data-read]").forEach(b => b.onclick = () => { location.hash = `ler/${b.dataset.read}`; });
+  $("#archList").innerHTML = list.map(issueCard).join("");
+  $$("[data-read]", $("#archList")).forEach(b => b.onclick = () => { location.hash = `ler/${b.dataset.read}`; });
   $$("[data-dl]").forEach(b => b.onclick = () => downloadEdition(EDITIONS.find(e => e.id === b.dataset.dl)));
 }
 
@@ -273,7 +317,7 @@ function drawMarkers() {
   Object.values(mapLayers).forEach(l => l.remove()); mapLayers = {};
   Object.keys(PLACE_CATS).forEach(cat => {
     mapLayers[cat] = window.L.layerGroup(PLACES.filter(p => p.cat === cat).map(p =>
-      window.L.circleMarker([p.lat, p.lng], { radius: 9, color: "#1B1F5E", weight: 2, fillColor: PLACE_CATS[cat].color, fillOpacity: 1 })
+      window.L.circleMarker([p.lat, p.lng], { radius: 9, color: "#0D285C", weight: 2, fillColor: PLACE_CATS[cat].color, fillOpacity: 1 })
         .bindPopup(`<b>${esc(p.name)}</b><br>${esc(tx(p.note))}`)));
     if (state.mapCats.has(cat)) mapLayers[cat].addTo(map);
   });
@@ -426,10 +470,11 @@ function renderBanners() {
 
 /* ---------- ANUNCIE ---------- */
 function renderAds() {
-  $("#formatList").innerHTML = AD_FORMATS.map(f => `<li><h3>${esc(tx(f.title))}</h3><p>${esc(tx(f.spec))}</p></li>`).join("");
-  const msg = LANG === "pt" ? "Olá! Quero anunciar na Revista Rio Carnaval e Turismo." : "Hi! I'd like to advertise in Revista Rio Carnaval e Turismo.";
+  const brl = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(v);
+  $("#formatList").innerHTML = AD_FORMATS.map(f => `<li><div><h4>${esc(tx(f.title))}</h4>${f.spec ? `<p>${esc(tx(f.spec))}</p>` : ""}</div><b>${brl(f.price)}</b></li>`).join("");
+  $("#factList").innerHTML = AD_FACTS.map(f => `<li><b>${esc(f.big)}</b><span>${esc(tx(f.label))}</span></li>`).join("");
+  const msg = LANG === "pt" ? "Olá! Quero anunciar na edição especial Carnaval 2027 da Rio Carnaval & Turismo." : "Hi! I'd like to advertise in the Rio Carnaval & Turismo Carnival 2027 special issue.";
   $("#adsWhats").href = whatsLink(msg);
-  $("#adsKit").href = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Media kit")}&body=${encodeURIComponent(msg)}`;
 }
 
 /* ---------- LOGIN e BUSCA ---------- */
@@ -451,11 +496,11 @@ function openSearch() {
     const q = $("#gq").value.trim().toLowerCase();
     if (q.length < 2) { $("#gres").innerHTML = ""; return; }
     const arts = ARTICLES.filter(a => [tx(a.title), tx(a.summary), tx(CATEGORIES[a.category])].join(" ").toLowerCase().includes(q));
-    const eds = EDITIONS.filter(e => [tx(e.title), tx(e.subtitle), e.year, ...e.themes.map(k => tx(THEMES[k]))].join(" ").toLowerCase().includes(q));
+    const eds = shelfEditions().filter(e => !e.soon && [tx(e.title), tx(e.subtitle), e.year, e.coverName || ""].join(" ").toLowerCase().includes(q));
     const evs = EVENTS.filter(e => [tx(e.title), e.place, tx(EVENT_TYPES[e.type])].join(" ").toLowerCase().includes(q));
     const grp = (title, rows) => rows.length ? `<h3>${title}</h3><ul class="sres">${rows.join("")}</ul>` : "";
     const html = grp(t("search.articles"), arts.map(a => `<li><a href="#materia/${a.slug}">${esc(tx(a.title))}</a></li>`))
-      + grp(t("search.editions"), eds.map(e => `<li><a href="#ler/${e.id}">${esc(tx(e.title))}, ${e.year}</a></li>`))
+      + grp(t("search.editions"), eds.map(e => `<li><a href="#ler/${e.id}">${esc(tx(e.title))}${e.coverName ? `, ${esc(e.coverName)}` : ""}</a></li>`))
       + grp(t("search.events"), evs.map(e => `<li><a href="#agenda" data-close-go>${fmtDate(e.date, { day: "numeric", month: "short" })}: ${esc(tx(e.title))}</a></li>`));
     $("#gres").innerHTML = html || `<p class="muted">${t("search.empty")}</p>`;
   };
@@ -512,6 +557,7 @@ function renderAll() {
   renderPoll(); renderInsta(); renderPlans(); renderShop(); renderAds(); renderBanners();
   $("#footWhats").href = whatsLink(); $("#whatsFloat").href = whatsLink();
   $("#footMail").href = "mailto:" + CONFIG.email; $("#footMail").textContent = CONFIG.email;
+  $("#footPhone").textContent = CONFIG.phone; $("#footAddress").textContent = CONFIG.address;
   $("#year").textContent = new Date().getFullYear();
 }
 
@@ -524,13 +570,14 @@ document.addEventListener("DOMContentLoaded", () => {
   $$("#drawer a").forEach(a => a.addEventListener("click", () => setMenu(false)));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#drawer").hidden) setMenu(false); });
 
-  const ed = currentEdition();
-  $("#heroRead").onclick = $("#heroCover").onclick = () => { location.hash = `ler/${ed.id}`; };
-  $("#heroPdf").onclick = () => downloadEdition(ed);
+  const openKit = () => { location.hash = `ler/${MEDIA_KIT_ID}`; };
+  $("#heroKit").onclick = $("#heroCover").onclick = $("#adsKitRead").onclick = openKit;
+  $("#adsKitDown").onclick = () => downloadEdition(EDITIONS.find(e => e.id === MEDIA_KIT_ID));
+  const openGuide = () => openModal(`<div class="lb-zoom"><img src="assets/fotos/guia-da-sapucai.jpg" alt="${esc(t("tour.guide"))}"></div><p class="lb-cap" id="modalTitle">${t("tour.guide")}</p>`, "modal-lightbox modal-guide");
+  $("#guiaOpen").onclick = $("#guiaBtn").onclick = openGuide;
 
   $("#archQ").oninput = filterArchive;
   $("#archYear").onchange = filterArchive;
-  $("#archTheme").onchange = filterArchive;
   $("#archForm").onsubmit = e => e.preventDefault();
 
   $("#fontUp").onclick = () => { store.set("fs", Math.min(130, store.get("fs", 100) + 10)); applyA11y(); };

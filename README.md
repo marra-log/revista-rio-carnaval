@@ -1,4 +1,4 @@
-# Revista Rio Carnaval e Turismo
+# Rio Carnaval & Turismo
 
 Site da revista digital: flipbook, hemeroteca, notícias, agenda, turismo com mapa, comunidade, assinatura, loja e área de anunciantes. Bilíngue (PT/EN) e instalável no celular (PWA).
 
@@ -9,19 +9,27 @@ Site estático: não precisa de build. A Vercel publica direto a partir do GitHu
 | O que | Arquivo |
 |---|---|
 | Edições, notícias, agenda, galeria, roteiros, mapa, enquete, planos, loja | `js/data.js` |
-| WhatsApp, e-mail, Instagram, data do Carnaval, endpoint de formulário | `CONFIG` no topo de `js/data.js` |
+| WhatsApp, telefone, e-mail, endereço, Instagram, data do Carnaval | `CONFIG` no topo de `js/data.js` |
+| Logos oficiais e ícones do app | `assets/logo/` e `assets/icons/` |
+| Formatos e preços de anúncio (mídia kit) | `AD_FORMATS` e `AD_FACTS` em `js/data.js` |
 | Textos fixos da interface (PT e EN) | `js/i18n.js` |
 | Visual (cores, fontes, layout) | `css/style.css` |
 | Flipbook e capas | `js/flipbook.js` |
 | Ilustrações (cenas do Rio e do Carnaval, produtos) | `js/art.js` |
 | PDFs das edições | pasta `edicoes/` |
 
-### Publicar uma edição nova
-1. Coloque o PDF em `edicoes/` (ex.: `edicoes/carnaval-2028.pdf`).
-2. Em `js/data.js`, adicione um item no começo de `EDITIONS` com `type: "pdf"` e `pdf: "edicoes/carnaval-2028.pdf"`.
-3. Marque `current: true` na nova e tire da anterior. `premium: true` deixa o download só para assinantes.
+### Revistas e edições
+A hemeroteca tem uma aba por revista (`MAGAZINES` em `js/data.js`): Rio Carnaval & Turismo, GO Business Carnival e Sampa. Dentro de cada aba as edições aparecem da mais antiga para a mais recente (campo `date`, no formato `AAAA-MM`).
 
-Edições `type: "web"` montam as páginas a partir das matérias (lista `pages`).
+Cada edição é uma pasta em `edicoes/` com as páginas em imagem (`p001.jpg`, `p002.jpg`...) e a capa (`capa.jpg`). O flipbook lê essas imagens e o botão de download monta o PDF no próprio navegador, então o site não precisa guardar o PDF original, que costuma passar de 100 MB.
+
+Para publicar uma edição nova a partir do PDF:
+1. Gere as páginas com o script `tools/pdf-para-paginas.py` (precisa de Python com `pymupdf` e `pillow`):
+   `python3 tools/pdf-para-paginas.py Revista.pdf edicoes/rio-2027`
+2. Em `js/data.js`, adicione (ou complete) o item em `EDITIONS` com `mag`, `date`, `pages`, `size` e `pt`, que o script mostra no final.
+3. Para a Rio 2027, que hoje aparece como "em breve", basta tirar `soon: true` e preencher esses campos.
+
+`premium: true` deixa o download só para assinantes. O mídia kit fica em `edicoes/midia-kit-2027` (`mag: "kit"`) e abre pelos botões do Anuncie e do topo do site.
 
 ### Publicar uma notícia
 Adicione um item em `ARTICLES` com `slug`, `category`, `date`, `title`, `summary` e `body` (em `pt` e `en`).

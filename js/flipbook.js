@@ -27,17 +27,22 @@ function isLight(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
 }
 
+const pageURL = (ed, n) => `edicoes/${ed.id}/p${String(n).padStart(3, "0")}.jpg`;
+
+/* Capa: imagem real da edição, ou capa "em breve" com a logo oficial */
 function coverHTML(ed) {
-  const [c1, c2, c3] = ed.palette;
-  const lines = (tx(ed.coverLines) || []).map(l => `<li>${esc(l)}</li>`).join("");
-  return `<div class="cv${isLight(c1) ? " cv-light" : ""}" style="--c1:${c1};--c2:${c2};--c3:${c3}">
-    <div class="cv-mast"><span>Revista</span><b>Rio Carnaval</b><span>e Turismo</span></div>
-    <div class="cv-meta">${t("arch.number")} ${ed.number} <i></i> ${esc(tx(ed.month))}</div>
-    <div class="cv-art">${plumeSVG(c1 === "#FFFFFF" ? c2 : c1, c2 === "#FFFFFF" ? c3 : c2, "#FFE9A8", ed.number)}</div>
+  if (ed && !ed.soon && ed.pages) {
+    return `<div class="cv cv-img"><img src="edicoes/${ed.id}/capa.jpg" alt="${esc(t("arch.coverOf"))} ${esc(tx(ed.title))}${ed.coverName ? ", " + esc(ed.coverName) : ""}" loading="lazy" decoding="async"></div>`;
+  }
+  return `<div class="cv cv-soon">
+    <img class="cv-logo" src="assets/logo/logo-rio-branco.png" alt="Rio Carnaval & Turismo">
+    <div class="cv-art">${plumeSVG("#E3141B", "#E9B526", "#FFE9A8", 14)}</div>
     <div class="cv-foot">
-      <p class="cv-sub">${esc(tx(ed.subtitle))}</p>
-      <p class="cv-title">${esc(tx(ed.title))}</p>
-      <ul class="cv-lines">${lines}</ul>
+      <p class="cv-badge">${esc(tx(ed.subtitle))}</p>
+      <p class="cv-kicker">${esc(t("arch.special"))}</p>
+      <p class="cv-title">Carnaval ${ed.year}</p>
+      ${ed.coverName ? `<p class="cv-name">${esc(t("arch.onCover"))} ${esc(ed.coverName)}</p>` : ""}
+      <p class="cv-release">${esc(tx(ed.release))}</p>
     </div>
   </div>`;
 }
@@ -56,7 +61,7 @@ function editionPages(ed) {
       const body = tx(a.body).map(par => `<p>${esc(par)}</p>`).join("");
       out.push({ html: `<div class="pg-in pg-art" style="--tone:${a.color}"><div class="pg-img">${a.img ? `<img src="${esc(a.img)}" alt="">` : ART.scene(a.art)}</div><p class="pg-sec">${esc(tx(CATEGORIES[a.category]))}</p><h2>${esc(tx(a.title))}</h2><p class="pg-lead">${esc(tx(a.summary))}</p><div class="pg-body">${body}</div><p class="pg-n">${num}</p></div>`, label: tx(a.title) });
     } else if (p.kind === "ad") {
-      out.push({ html: `<div class="pg-in pg-ad"><p class="pg-sec">${t("ad.label")}</p><div class="pg-ad-box">${plumeSVG("#F6B819", "#F04E8C", "#FFE9A8", 3)}<h2>${t("reader.adPage")}</h2><p>${t("reader.adPageText")}</p></div><p class="pg-n">${num}</p></div>`, label: t("reader.adPage") });
+      out.push({ html: `<div class="pg-in pg-ad"><p class="pg-sec">${t("ad.label")}</p><div class="pg-ad-box">${plumeSVG("#E9B526", "#E3141B", "#FFE9A8", 3)}<h2>${t("reader.adPage")}</h2><p>${t("reader.adPageText")}</p></div><p class="pg-n">${num}</p></div>`, label: t("reader.adPage") });
     } else if (p.kind === "back") {
       out.push({ html: `<div class="pg-in pg-back"><div class="cv-mast"><span>Revista</span><b>Rio Carnaval</b><span>e Turismo</span></div><p>${t("reader.back")}</p><p class="pg-handle">@${esc(CONFIG.instagram)}</p></div>`, hard: true, label: t("reader.back") });
     }
@@ -79,6 +84,48 @@ function fitPages(root, w, h) {
     while (inner.scrollHeight > inner.clientHeight + 1 && k > 0.6) { k -= 0.04; inner.style.setProperty("--k", k.toFixed(2)); }
     pg.style.cssText = prev;
   });
+}
+
+/* ---------- PDF para download, montado a partir das páginas ---------- */
+function jpegSize(bytes) {
+  for (let i = 2; i < bytes.length;) {
+    if (bytes[i] !== 0xFF) { i++; continue; }
+    const m = bytes[i + 1], len = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: (bytes[i + 5] << 8) | bytes[i + 6], w: (bytes[i + 7] << 8) | bytes[i + 8] };
+    i += 2 + len;
+  }
+  return null;
+}
+
+async function buildPdf(ed, onProgress) {
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let pos = 0;
+  const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+  const obj = (n, body) => { offsets[n] = pos; push(`${n} 0 obj\n`); body(); push("\nendobj\n"); };
+  const n = ed.pages, [pw, ph] = ed.pt;
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const kids = [];
+  for (let i = 0; i < n; i++) kids.push(`${3 + i * 3} 0 R`);
+  obj(1, () => push(`<< /Type /Catalog /Pages 2 0 R >>`));
+  obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${kids.join(" ")}] >>`));
+  for (let i = 0; i < n; i++) {
+    const res = await fetch(pageURL(ed, i + 1));
+    if (!res.ok) throw new Error("page " + (i + 1));
+    const img = new Uint8Array(await res.arrayBuffer());
+    const d = jpegSize(img) || { w: ed.size[0], h: ed.size[1] };
+    const pg = 3 + i * 3, im = pg + 1, ct = pg + 2;
+    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(pg, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(im, () => { push(`<< /Type /XObject /Subtype /Image /Width ${d.w} /Height ${d.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`); push(img); push("\nendstream"); });
+    obj(ct, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    onProgress && onProgress(i + 1, n);
+  }
+  const total = 3 + n * 3;
+  const xref = pos;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let k = 1; k < total; k++) x += String(offsets[k]).padStart(10, "0") + " 00000 n \n";
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: "application/pdf" });
 }
 
 /* ---------- PDF.js sob demanda ---------- */
@@ -133,6 +180,7 @@ const Reader = {
     document.getElementById("rShare").onclick = () => this.share();
     document.getElementById("rDown").onclick = () => downloadEdition(this.ed);
     document.getElementById("rOffline").onclick = () => this.saveOffline();
+    document.getElementById("rZoom").onclick = () => this.openZoom();
     document.getElementById("rFull").onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen(); else this.dlg.requestFullscreen && this.dlg.requestFullscreen();
     };
@@ -149,8 +197,10 @@ const Reader = {
   async open(id, startPage) {
     const ed = EDITIONS.find(e => e.id === id); if (!ed) return;
     this.ed = ed;
-    document.getElementById("readerTitle").textContent = `${tx(ed.title)}, ${tx(ed.subtitle).toLowerCase()}`;
-    document.getElementById("rDown").hidden = !ed.pdf;
+    document.getElementById("readerTitle").textContent = tx(ed.title);
+    document.getElementById("rDown").hidden = !(ed.pdf || ed.pages);
+    document.getElementById("rZoom").hidden = !ed.pages;
+    this.closeZoom();
     this.panel.hidden = true;
     this.loading.textContent = t("reader.loading");
     this.loading.hidden = false;
@@ -161,9 +211,21 @@ const Reader = {
     this.stage.appendChild(book);
 
     let ratio = 1.414;
-    const portrait = window.innerWidth < 820;
+    let portrait = window.innerWidth < 820;
     try {
-      if (ed.type === "pdf" && ed.pdf) {
+      if (ed.pages && ed.size) {
+        // páginas em imagem (geradas do PDF)
+        ratio = ed.size[1] / ed.size[0];
+        if (ratio < 1) portrait = true;          // páginas deitadas (mídia kit): uma por vez
+        const n = ed.pages;
+        this.labels = Array.from({ length: n }, (_, i) => `${t("reader.page")} ${i + 1}`);
+        book.innerHTML = Array.from({ length: n }, (_, i) => {
+          const hard = i === 0 || i === n - 1;
+          return `<div class="pg pg-photo${hard ? " pg-hard" : ""}"${hard ? ' data-density="hard"' : ""}><img src="${pageURL(ed, i + 1)}" alt="${t("reader.page")} ${i + 1}" ${i < 4 ? "" : 'loading="lazy"'} decoding="async"></div>`;
+        }).join("");
+        this.flip = this.makeFlip(book, ratio, portrait);
+        this.flip.loadFromHTML(book.querySelectorAll(".pg"));
+      } else if (ed.type === "pdf" && ed.pdf) {
         const r = await pdfToImages(ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
         ratio = r.ratio;
         this.labels = r.imgs.map((_, i) => `${t("reader.page")} ${i + 1}`);
@@ -267,10 +329,29 @@ const Reader = {
   async saveOffline() {
     try {
       const c = await caches.open("rc-edicoes");
-      const urls = [location.pathname];
+      const urls = [];
+      if (this.ed.pages) for (let i = 1; i <= this.ed.pages; i++) urls.push(pageURL(this.ed, i));
       if (this.ed.pdf) urls.push(this.ed.pdf);
-      await c.addAll(urls);
+      let done = 0;
+      for (let i = 0; i < urls.length; i += 8) {
+        await c.addAll(urls.slice(i, i + 8));
+        done = Math.min(urls.length, i + 8);
+        toast(`${t("reader.offlineSaving")} ${done}/${urls.length}`);
+      }
       toast(t("reader.offlineDone"));
     } catch (e) { toast(t("reader.error")); }
-  }
+  },
+
+  /* Ampliar a página atual (texto pequeno no celular) */
+  openZoom() {
+    if (!this.flip || !this.ed.pages) return;
+    const i = this.current() + 1;
+    const z = document.getElementById("zoomView");
+    z.innerHTML = `<button type="button" class="icon-btn zoom-close" aria-label="${t("close")}"><svg><use href="#i-close"/></svg></button><img src="${pageURL(this.ed, i)}" alt="${t("reader.page")} ${i}">`;
+    z.hidden = false;
+    z.querySelector(".zoom-close").onclick = () => this.closeZoom();
+    const img = z.querySelector("img");
+    img.onclick = () => img.classList.toggle("big");
+  },
+  closeZoom() { const z = document.getElementById("zoomView"); if (z) { z.hidden = true; z.innerHTML = ""; } }
 };
