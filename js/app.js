@@ -76,6 +76,7 @@ function applyStrings() {
 /* ---------- HERO ---------- */
 function renderHero() {
   if (!$("#heroSky").innerHTML) $("#heroSky").innerHTML = ART.skyline();
+  $("#heroCoverArt").innerHTML = coverHTML(currentEdition());
   $("#heroCover").setAttribute("aria-label", t("hero.kit"));
   const days = Math.ceil((new Date(CONFIG.carnavalStart) - new Date()) / 86400000);
   $("#countdown").innerHTML = days > 0

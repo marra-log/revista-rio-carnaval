@@ -25,7 +25,7 @@ const STRINGS = {
     "hero.pdf": "Baixar PDF",
     "hero.countdown": "dias para o Carnaval 2027",
     "hero.countdownNow": "É Carnaval no Rio",
-    "hero.coverHint": "Toque para ver o mídia kit da edição 2027",
+    "hero.coverHint": "Toque na capa para ver o mídia kit",
 
     "news.title": "Notícias",
     "news.lead": "Escolas de samba, enredos, ensaios, blocos e turismo.",
@@ -228,7 +228,7 @@ const STRINGS = {
     "hero.pdf": "Download PDF",
     "hero.countdown": "days to Carnival 2027",
     "hero.countdownNow": "It's Carnival in Rio",
-    "hero.coverHint": "Tap to view the 2027 media kit",
+    "hero.coverHint": "Tap the cover to view the media kit",
 
     "news.title": "News",
     "news.lead": "Samba schools, themes, rehearsals, street parties and travel.",

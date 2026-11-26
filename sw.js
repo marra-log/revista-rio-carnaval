@@ -1,11 +1,12 @@
 /* Service worker: leitura offline (PWA)
-   Aumente a versão sempre que publicar mudanças no site. */
-const VERSION = "rc-v3";
+   - Página, CSS e JS: sempre da rede (versão mais nova); o cache só é usado sem internet.
+   - Imagens, fontes, bibliotecas e páginas das revistas: cache primeiro (não mudam). */
+const VERSION = "rc-v4";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/app.js",
   "vendor/page-flip.browser.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
-  "assets/fonts/playfair-display-latin-600-normal.woff2", "assets/fonts/playfair-display-latin-700-normal.woff2", "assets/fonts/playfair-display-latin-800-normal.woff2",
+  "assets/fonts/unbounded-latin-500-normal.woff2", "assets/fonts/unbounded-latin-700-normal.woff2", "assets/fonts/unbounded-latin-800-normal.woff2",
   "assets/fonts/instrument-sans-latin-400-normal.woff2", "assets/fonts/instrument-sans-latin-600-normal.woff2",
   "assets/logo/logo-rio-branco.png", "assets/icons/icon-192.png", "manifest.webmanifest"
 ];
@@ -22,18 +23,20 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // mapas e serviços externos: sempre rede
-  if (url.origin !== location.origin) return;
-  // páginas: rede primeiro, cache se estiver offline
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put("./", copy)); return r; }).catch(() => caches.match("./")));
+  if (url.origin !== location.origin) return;           // mapas e serviços externos: rede
+  if (url.pathname.endsWith("/sw.js")) return;
+
+  const media = /\/(edicoes|assets|vendor)\//.test(url.pathname);
+  if (media) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(url.pathname.includes("/edicoes/") ? "rc-edicoes" : VERSION).then(c => c.put(req, copy)); }
+      return r;
+    })));
     return;
   }
-  // arquivos: cache primeiro, depois rede
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
-    if (r.ok && (url.pathname.includes("/vendor/") || url.pathname.includes("/assets/"))) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-    // páginas das revistas já abertas ficam guardadas para ler offline
-    if (r.ok && url.pathname.includes("/edicoes/")) { const copy = r.clone(); caches.open("rc-edicoes").then(c => c.put(req, copy)); }
+  // HTML, CSS, JS: rede primeiro
+  e.respondWith(fetch(req).then(r => {
+    if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req.mode === "navigate" ? "./" : req, copy)); }
     return r;
-  })));
+  }).catch(() => caches.match(req.mode === "navigate" ? "./" : req, { ignoreSearch: true })));
 });
