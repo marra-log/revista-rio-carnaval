@@ -591,3 +591,9 @@ dialog::backdrop { background: rgba(5,16,40,.72); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* apoiadores */
+.apoio-grid{list-style:none;margin:1.25rem 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem}
+.apoio-grid li{background:#fff;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:480/340}
+.apoio-grid img{width:100%;height:100%;object-fit:contain;display:block}
+@media(min-width:720px){.apoio-grid{grid-template-columns:repeat(5,1fr)}}

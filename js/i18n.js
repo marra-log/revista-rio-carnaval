@@ -37,6 +37,7 @@ const STRINGS = {
     "ad.text": "Sua marca aqui, para leitores do Brasil e do mundo.",
     "ad.cta": "Anunciar",
 
+    "apoio.title": "Quem apoia a revista",
     "agenda.title": "Agenda",
     "agenda.lead": "Ensaios, desfiles, blocos e shows da temporada.",
     "agenda.all": "Tudo",
@@ -241,6 +242,7 @@ const STRINGS = {
     "ad.text": "Your brand here, in front of readers from Brazil and abroad.",
     "ad.cta": "Advertise",
 
+    "apoio.title": "Supporters",
     "agenda.title": "Calendar",
     "agenda.lead": "Rehearsals, parades, street parties and shows this season.",
     "agenda.all": "All",
