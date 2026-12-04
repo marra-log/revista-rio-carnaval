@@ -1,0 +1,264 @@
+/* Painel administrativo — edita as seções do site (gravadas no banco) e os arquivos (Vercel Blob). */
+(() => {
+const $ = s => document.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else if (k === "text") el.textContent = v; else el.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat().forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+  return el;
+};
+let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); };
+const api = async (url, opts = {}) => {
+  const r = await fetch(url, { credentials: "same-origin", ...opts, headers: { "content-type": "application/json", ...(opts.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && !url.endsWith("/session")) { showLogin(); throw new Error("Sessão expirada. Entre de novo."); }
+  if (!r.ok) throw new Error(d.message || d.error || `Erro ${r.status}`);
+  return d;
+};
+
+const SECTIONS = [
+  ["Revistas", [["EDITIONS", "Edições (revistas)", "Cada edição pode ter um PDF (envie em “PDF”) e uma capa (“Capa”). O leitor do site folheia o PDF e oferece o download."], ["MAGAZINES", "Títulos de revista", "As abas da hemeroteca."]]],
+  ["Conteúdo", [["ARTICLES", "Notícias", ""], ["CATEGORIES", "Categorias de notícias", ""], ["GALLERY", "Galeria (fotos e vídeos)", "Escolha uma foto do acervo em “Foto” ou envie uma imagem em “Imagem”. Para vídeo, ponha o código do YouTube."], ["EVENTS", "Agenda", ""], ["EVENT_TYPES", "Tipos de evento", ""]]],
+  ["Escolas", [["SCHOOLS_RIO", "Escolas Rio", "Fonte: LIESA. Deixe vazio o que não souber."], ["SCHOOLS_SP", "Escolas São Paulo", "Fonte: Liga-SP. Deixe vazio o que não souber."]]],
+  ["Parceiros e anúncios", [["SUPPORTERS", "Quem apoia (logos)", "Logo em PNG transparente, 960×680."], ["PARTNER_SLOTS", "Parceiros do turismo", ""], ["BANNERS", "Banners", ""], ["AD_FORMATS", "Formatos de anúncio", ""], ["AD_FACTS", "Números do mídia kit", ""]]],
+  ["Loja e assinatura", [["PRODUCTS", "Loja (produtos)", ""], ["PLANS", "Planos de assinatura", ""]]],
+  ["Turismo e comunidade", [["ROUTES", "Roteiros", ""], ["PLACES", "Lugares do mapa", ""], ["PLACE_CATS", "Categorias do mapa", ""], ["TIPS", "Dicas", ""], ["POLL", "Enquete", ""], ["INSTA_PHOTOS", "Fotos do Instagram", "Chaves de fotos do acervo, uma por linha."]]],
+  ["Site", [["PHOTOS", "Acervo de fotos (créditos)", "Cada foto tem autor e link do Flickr para o crédito."], ["CONFIG", "Configurações e contato", ""], ["__FILES", "Arquivos enviados", "Tudo o que foi enviado ao armazenamento: baixar, copiar link ou apagar."]]]
+];
+const LABELS = { name: "Nome", fullname: "Nome completo", title: "Título", subtitle: "Subtítulo", caption: "Legenda", summary: "Resumo", body: "Texto", desc: "Descrição", description: "Descrição", text: "Texto", date: "Data", year: "Ano", img: "Imagem", image: "Imagem", logo: "Logo", cover: "Capa", pdf: "PDF", photo: "Foto do acervo", url: "Link", price: "Preço", group: "Grupo", league: "Liga", founded: "Fundação", colors: "Cores", president: "Presidente", enredo: "Enredo 2027", carnavalesco: "Carnavalesco", interprete: "Intérprete", mestreBateria: "Mestre de bateria", rainha: "Rainha de bateria", casal: "Mestre-sala e porta-bandeira", comissao: "Comissão de frente", quadra: "Quadra", site: "Site", instagram: "Instagram", source: "Fonte (link)", sourceName: "Fonte (nome)", logoCredit: "Crédito do pavilhão", parade: "Ordem de desfile", coverName: "Nome da capa", premium: "Só assinantes", soon: "Em breve", pages: "Nº de páginas (imagens)", category: "Categoria", author: "Autor", by: "Autor da foto", album: "Álbum", thumb: "Miniatura", pos: "Enquadramento", youtube: "Código do YouTube", type: "Tipo", id: "ID (sem espaços)", slug: "Endereço (slug)", color: "Cor", note: "Observação", release: "Lançamento", mag: "Revista", place: "Local", time: "Horário", address: "Endereço", phone: "Telefone", email: "E-mail", whatsapp: "WhatsApp (só números)", link: "Link" };
+const FILE_KEY = /^(img|image|logo|cover|thumb|pdf|file|banner|src|video)$/i;
+const FILE_VAL = /\.(png|jpe?g|webp|gif|pdf|mp4)(\?.*)?$/i;
+const LONG_KEY = /^(body|summary|desc|description|text|note|lead|quadra|enredo)$/i;
+const MB = 1024 * 1024;
+
+let SERVER = {}, cur = null, work = null, dirty = false;
+const clone = v => JSON.parse(JSON.stringify(v));
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const isI18n = v => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "pt" || k === "en");
+const label = k => LABELS[k] || String(k);
+const setDirty = (on = true) => { dirty = on; const d = $("#dirty"); if (d) d.hidden = !on; };
+const absUrl = u => !u ? "" : /^(https?:|data:|blob:)/.test(u) ? u : "/" + String(u).replace(/^\.?\//, "");
+const blank = v => typeof v === "string" ? "" : typeof v === "number" ? 0 : typeof v === "boolean" ? false : Array.isArray(v) ? [] : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : "";
+const summaryOf = (v, i) => {
+  if (!isObj(v)) return `Item ${i + 1}`;
+  const t = v.name || v.title || v.caption || v.label || v.id || v.slug || v.text;
+  const s = isI18n(t) ? (t.pt || t.en) : t;
+  return (typeof s === "string" && s) ? s : `Item ${i + 1}`;
+};
+const thumbOf = v => {
+  if (!isObj(v)) return "";
+  const P = SERVER.PHOTOS || {};
+  if (v.photo && P[v.photo]) return absUrl(P[v.photo].thumb || P[v.photo].img);
+  const f = ["thumb", "logo", "img", "image", "cover"].find(k => typeof v[k] === "string" && /\.(png|jpe?g|webp|gif)/i.test(v[k]));
+  return f ? absUrl(v[f]) : "";
+};
+
+/* ---------- upload para o Blob ---------- */
+const slugName = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") || "arquivo";
+function pickFile(accept) {
+  return new Promise(res => { const i = $("#filePick"); i.value = ""; i.accept = accept || ""; i.onchange = () => res(i.files[0] || null); i.click(); });
+}
+async function uploadFile(file, folder, onProgress) {
+  const isImg = /^image\/(jpeg|png|webp|gif)$/.test(file.type), isPdf = file.type === "application/pdf", isVid = file.type === "video/mp4";
+  if (!isImg && !isPdf && !isVid) throw new Error("Tipo não permitido. Use JPG, PNG, WebP, GIF, PDF ou MP4.");
+  const max = isImg ? 15 * MB : isPdf ? 500 * MB : 300 * MB;
+  if (file.size > max) throw new Error(`Arquivo grande demais (máx. ${max / MB} MB).`);
+  const r = await window.BlobClient.upload(`${folder}/${slugName(file.name)}`, file, {
+    access: "public", handleUploadUrl: "/api/admin/upload", multipart: file.size > 20 * MB, contentType: file.type,
+    onUploadProgress: e => onProgress && onProgress(e.percentage)
+  });
+  return r.url;
+}
+
+/* ---------- campos ---------- */
+function fileField(obj, key, lab) {
+  const val = obj[key] || "";
+  const inp = h("input", { type: "text", value: val, placeholder: "Envie um arquivo ou cole um link", oninput: e => { obj[key] = e.target.value; setDirty(); upd(); } });
+  const prev = h("img", { class: "prev", alt: "", hidden: true });
+  const open = h("a", { class: "btn btn-sm btn-ghost", target: "_blank", rel: "noopener", text: "Abrir / baixar" });
+  const bar = h("div", { class: "progress", hidden: true }, h("i"));
+  const upd = () => { const u = obj[key] || ""; const img = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u); prev.hidden = !img; if (img) prev.src = absUrl(u); open.hidden = !u; open.href = absUrl(u); };
+  const isPdfKey = /pdf/i.test(key);
+  const btn = h("button", { type: "button", class: "btn btn-sm btn-dark", text: "Enviar arquivo", onclick: async () => {
+    const f = await pickFile(isPdfKey ? "application/pdf" : key === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp,image/gif,application/pdf");
+    if (!f) return;
+    btn.disabled = true; bar.hidden = false;
+    try { const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => bar.firstChild.style.width = p + "%"); obj[key] = u; inp.value = u; setDirty(); upd(); toast("Arquivo enviado. Clique em Salvar."); }
+    catch (e) { toast(e.message); }
+    btn.disabled = false; bar.hidden = true;
+  } });
+  const clr = h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Remover", onclick: () => { obj[key] = ""; inp.value = ""; setDirty(); upd(); } });
+  upd();
+  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "row" }, inp), h("div", { class: "tools" }, btn, open, clr), bar, prev);
+}
+function photoField(obj, key, lab) {
+  const P = SERVER.PHOTOS || {};
+  const sel = h("select", { onchange: e => { obj[key] = e.target.value; setDirty(); prev.src = P[e.target.value] ? absUrl(P[e.target.value].thumb) : ""; prev.hidden = !P[e.target.value]; } },
+    h("option", { value: "", text: "(nenhuma)" }), Object.entries(P).map(([k, p]) => h("option", { value: k, selected: obj[key] === k, text: `${k} · ${p.by || ""} · ${p.album || ""}` })));
+  const prev = h("img", { class: "prev", alt: "", hidden: !P[obj[key]], src: P[obj[key]] ? absUrl(P[obj[key]].thumb) : null });
+  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), sel, prev);
+}
+function primField(obj, key, lab) {
+  const v = obj[key];
+  if (typeof v === "boolean") return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: v, onchange: e => { obj[key] = e.target.checked; setDirty(); } }), lab);
+  if (typeof v === "number") return h("label", {}, lab, h("input", { type: "number", step: "any", value: v, oninput: e => { obj[key] = e.target.value === "" ? 0 : +e.target.value; setDirty(); } }));
+  const s = v == null ? "" : String(v);
+  const long = LONG_KEY.test(key) || s.length > 90 || s.includes("\n");
+  const on = e => { obj[key] = e.target.value; setDirty(); };
+  return h("label", {}, lab, long ? h("textarea", { rows: Math.min(10, Math.max(2, Math.ceil(s.length / 70))), oninput: on }, s) : h("input", { type: "text", value: s, oninput: on }));
+}
+function linesField(obj, key, lab) {
+  const arr = obj[key] || []; const nums = arr.length && arr.every(x => typeof x === "number");
+  return h("label", {}, `${lab} (um por linha)`, h("textarea", { rows: Math.min(12, Math.max(3, arr.length + 1)), oninput: e => { const l = e.target.value.split("\n").map(x => x.trim()).filter(Boolean); obj[key] = nums ? l.map(Number) : l; setDirty(); } }, arr.join("\n")));
+}
+function field(obj, key, lab = label(key)) {
+  const v = obj[key];
+  if (key === "photo") return photoField(obj, key, lab);
+  if ((typeof v === "string" || v == null) && (FILE_KEY.test(key) || FILE_VAL.test(v || ""))) return fileField(obj, key, lab);
+  if (isI18n(v)) {
+    if (!("pt" in v)) v.pt = blank(v.en); if (!("en" in v)) v.en = blank(v.pt);
+    return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "i18n" }, ["pt", "en"].map(L => Array.isArray(v[L]) ? linesField(v, L, L === "pt" ? "Português" : "English") : primField(v, L, L === "pt" ? "Português" : "English"))));
+  }
+  if (Array.isArray(v)) {
+    if (v.every(x => !isObj(x) && !Array.isArray(x))) return linesField(obj, key, lab);
+    return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "nest" }, itemList(v)));
+  }
+  if (isObj(v)) return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "nest" }, Object.keys(v).map(k => field(v, k))));
+  return primField(obj, key, lab);
+}
+
+/* ---------- listas ---------- */
+function itemList(arr, { open = false, mapKeys = null } = {}) {
+  const wrap = h("div");
+  const draw = () => {
+    wrap.innerHTML = "";
+    arr.forEach((it, i) => {
+      const tools = h("div", { class: "tools" },
+        h("button", { type: "button", class: "btn btn-sm btn-ghost", text: "↑", title: "Subir", onclick: () => { if (i) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; setDirty(); draw(); } } }),
+        h("button", { type: "button", class: "btn btn-sm btn-ghost", text: "↓", title: "Descer", onclick: () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; setDirty(); draw(); } } }),
+        h("button", { type: "button", class: "btn btn-sm btn-ghost", text: "Duplicar", onclick: () => { arr.splice(i + 1, 0, clone(it)); setDirty(); draw(); } }),
+        h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Excluir", onclick: () => { if (confirm(`Excluir “${summaryOf(it, i)}”?`)) { arr.splice(i, 1); setDirty(); draw(); } } }));
+      const body = isObj(it) ? Object.keys(it).map(k => field(it, k)) : [field(arr, i, "Valor")];
+      const th = thumbOf(it);
+      wrap.append(h("details", { class: "item", open: open || null }, h("summary", {}, th ? h("img", { src: th, alt: "" }) : null, h("span", { class: "sum-t", text: summaryOf(it, i) })), h("div", { class: "item-body" }, tools, body)));
+    });
+    wrap.append(h("button", { type: "button", class: "btn btn-sm btn-dark", text: "+ Adicionar", onclick: () => { arr.push(arr.length ? blank(arr[0]) : {}); setDirty(); draw(); wrap.querySelectorAll("details.item")[arr.length - 1].open = true; } }));
+  };
+  draw();
+  return wrap;
+}
+function mapEditor(obj) {
+  const wrap = h("div");
+  const draw = () => {
+    wrap.innerHTML = "";
+    Object.keys(obj).forEach(k => {
+      const v = obj[k];
+      const tools = h("div", { class: "tools" }, h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Excluir", onclick: () => { if (confirm(`Excluir “${k}”?`)) { delete obj[k]; setDirty(); draw(); } } }));
+      const th = thumbOf(v);
+      wrap.append(h("details", { class: "item" }, h("summary", {}, th ? h("img", { src: th, alt: "" }) : null, h("span", { class: "sum-t", text: `${k}${isObj(v) && summaryOf(v, 0) !== "Item 1" ? " · " + summaryOf(v, 0) : ""}` })),
+        h("div", { class: "item-body" }, tools, isObj(v) && !isI18n(v) ? Object.keys(v).map(x => field(v, x)) : field(obj, k, "Valor"))));
+    });
+    wrap.append(h("button", { type: "button", class: "btn btn-sm btn-dark", text: "+ Adicionar", onclick: () => {
+      const k = (prompt("Chave do novo item (sem espaços, ex.: minha-foto):") || "").trim().replace(/\s+/g, "-"); if (!k) return;
+      if (obj[k]) { toast("Essa chave já existe."); return; }
+      const first = Object.values(obj)[0]; obj[k] = first !== undefined ? blank(first) : ""; setDirty(); draw();
+    } }));
+  };
+  draw(); return wrap;
+}
+
+/* ---------- seções ---------- */
+function sectionEditor(data) {
+  if (Array.isArray(data)) {
+    if (data.some(isObj)) return itemList(data);
+    const o = { v: data.slice() }; const el = h("div", { class: "card" }, linesField(o, "v", "Itens"));
+    el.addEventListener("input", () => data.splice(0, data.length, ...o.v)); return el;
+  }
+  if (isObj(data) && Object.values(data).length && Object.values(data).every(v => isObj(v) && !isI18n(v))) return mapEditor(data);
+  return h("div", { class: "card item-body", style: "padding:1rem" }, Object.keys(data).map(k => field(data, k)));
+}
+function nav() {
+  const side = $("#side"); side.innerHTML = "";
+  SECTIONS.forEach(([g, items]) => { side.append(h("span", { class: "grp", text: g })); items.forEach(([k, lab]) => side.append(h("button", { type: "button", "aria-current": String(cur === k), onclick: () => open(k), text: lab }))); });
+}
+const meta = k => SECTIONS.flatMap(x => x[1]).find(x => x[0] === k);
+function open(k) {
+  if (dirty && !confirm("Há alterações não salvas. Sair mesmo assim?")) return;
+  cur = k; setDirty(false); nav();
+  const [, lab, hint] = meta(k);
+  $("#secTitle").textContent = lab; $("#secHint").textContent = hint || "";
+  const acts = $("#secActions"); acts.innerHTML = ""; const ed = $("#editor"); ed.innerHTML = "";
+  if (k === "__FILES") return filesView(acts, ed);
+  work = clone(SERVER[k] ?? []);
+  let raw = false;
+  const draw = () => { ed.innerHTML = ""; if (!raw) ed.append(sectionEditor(work)); else { const ta = h("textarea", { class: "raw", spellcheck: "false", oninput: () => setDirty() }, JSON.stringify(work, null, 2)); ed.append(ta); } };
+  const save = h("button", { type: "button", class: "btn", text: "Salvar e publicar", onclick: async () => {
+    try {
+      if (raw) work = JSON.parse(ed.querySelector("textarea").value);
+      save.disabled = true; await api("/api/admin/content", { method: "PUT", body: JSON.stringify({ section: k, data: work }) });
+      SERVER[k] = clone(work); setDirty(false); toast("Salvo. O site atualiza em até 1 minuto.");
+    } catch (e) { toast(e.message.includes("JSON") ? "JSON inválido: " + e.message : e.message); }
+    save.disabled = false;
+  } });
+  const undo = h("button", { type: "button", class: "btn btn-ghost", text: "Desfazer", onclick: () => { if (!dirty || confirm("Descartar alterações?")) { work = clone(SERVER[k] ?? []); setDirty(false); draw(); } } });
+  const adv = h("button", { type: "button", class: "btn btn-ghost", text: "Modo avançado (JSON)", onclick: () => {
+    if (raw) { try { work = JSON.parse(ed.querySelector("textarea").value); } catch (e) { toast("JSON inválido"); return; } }
+    raw = !raw; adv.textContent = raw ? "Voltar ao formulário" : "Modo avançado (JSON)"; draw();
+  } });
+  const exp = h("button", { type: "button", class: "btn btn-ghost", text: "Baixar cópia", onclick: () => { const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(work, null, 2)], { type: "application/json" })), download: `${k.toLowerCase()}.json` }); a.click(); } });
+  acts.append(save, undo, adv, exp, h("span", { class: "dirty", id: "dirty", hidden: true, text: "● não salvo" }));
+  draw();
+}
+
+/* ---------- arquivos ---------- */
+const fmtSize = b => b > MB ? (b / MB).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
+async function filesView(acts, ed) {
+  const bar = h("div", { class: "progress", hidden: true }, h("i"));
+  const up = h("button", { type: "button", class: "btn", text: "Enviar arquivo", onclick: async () => {
+    const f = await pickFile("image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4"); if (!f) return;
+    up.disabled = true; bar.hidden = false;
+    try { await uploadFile(f, "arquivos", p => bar.firstChild.style.width = p + "%"); toast("Arquivo enviado."); await load(); } catch (e) { toast(e.message); }
+    up.disabled = false; bar.hidden = true;
+  } });
+  acts.append(up, bar);
+  const list = h("div", { class: "files" }); ed.append(list);
+  async function load() {
+    list.innerHTML = "<p>Carregando…</p>";
+    try {
+      const d = await api("/api/admin/files");
+      list.innerHTML = "";
+      if (!d.blobs.length) list.append(h("p", { class: "hint", text: "Nenhum arquivo enviado ainda." }));
+      d.blobs.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)).forEach(b => {
+        const img = /\.(png|jpe?g|webp|gif)$/i.test(b.pathname);
+        list.append(h("div", { class: "file" }, img ? h("img", { src: b.url, alt: "", loading: "lazy" }) : h("span", { class: "ico", text: (b.pathname.split(".").pop() || "").toUpperCase() }),
+          h("div", {}, h("div", { class: "nm", text: b.pathname }), h("div", { class: "meta", text: `${fmtSize(b.size)} · ${new Date(b.uploadedAt).toLocaleString("pt-BR")}` })),
+          h("div", { class: "tools" },
+            h("a", { class: "btn btn-sm btn-ghost", href: b.downloadUrl, text: "Baixar" }),
+            h("button", { type: "button", class: "btn btn-sm btn-ghost", text: "Copiar link", onclick: () => navigator.clipboard.writeText(b.url).then(() => toast("Link copiado.")) }),
+            h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Apagar", onclick: async () => { if (!confirm(`Apagar ${b.pathname}? Se ele estiver em uso no site, vai sumir de lá.`)) return; try { await api("/api/admin/files", { method: "DELETE", body: JSON.stringify({ url: b.url }) }); toast("Apagado."); load(); } catch (e) { toast(e.message); } } }))));
+      });
+    } catch (e) { list.innerHTML = ""; list.append(h("p", { class: "msg", text: e.message })); }
+  }
+  load();
+}
+
+/* ---------- login ---------- */
+function showLogin() { $("#panel").hidden = true; $("#login").hidden = false; $("#logout").hidden = true; setTimeout(() => $("#pw").focus(), 50); }
+async function showPanel() {
+  const d = await api("/api/admin/content");
+  SERVER = d.sections || {};
+  $("#login").hidden = true; $("#panel").hidden = false; $("#logout").hidden = false;
+  open(cur && cur !== "__FILES" ? cur : "EDITIONS");
+}
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#loginMsg").textContent = "";
+  try { await api("/api/admin/session", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) }); $("#pw").value = ""; await showPanel(); }
+  catch (er) { $("#loginMsg").textContent = er.message; }
+});
+$("#logout").onclick = async () => { await api("/api/admin/session", { method: "DELETE" }).catch(() => {}); SERVER = {}; showLogin(); };
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+api("/api/admin/session").then(d => d.authed ? showPanel() : showLogin()).catch(showLogin);
+})();

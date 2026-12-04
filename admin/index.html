@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel · Rio Carnaval & Turismo</title>
+  <link rel="icon" href="/assets/icons/favicon-48.png" type="image/png">
+  <link rel="stylesheet" href="/admin/admin.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <img src="/assets/logo/logo-rio-branco.png" alt="Rio Carnaval & Turismo" height="36">
+    <span class="top-title">Painel</span>
+    <a class="top-link" href="/" target="_blank" rel="noopener">Ver site ↗</a>
+    <button type="button" class="btn btn-ghost" id="logout" hidden>Sair</button>
+  </header>
+
+  <main id="app">
+    <section class="login" id="login" hidden>
+      <form id="loginForm" class="card">
+        <h1>Entrar no painel</h1>
+        <label>Senha<input type="password" id="pw" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Entrar</button>
+        <p class="msg" id="loginMsg" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="panel" id="panel" hidden>
+      <nav class="side" id="side" aria-label="Seções"></nav>
+      <div class="work">
+        <div class="work-head">
+          <h1 id="secTitle"></h1>
+          <p class="hint" id="secHint"></p>
+          <div class="actions" id="secActions"></div>
+        </div>
+        <div id="editor"></div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="filePick" hidden>
+  <script src="/vendor/blob-client.js?v=1"></script>
+  <script src="/admin/admin.js?v=1"></script>
+</body>
+</html>

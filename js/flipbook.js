@@ -31,8 +31,8 @@ const pageURL = (ed, n) => `edicoes/${ed.id}/p${String(n).padStart(3, "0")}.jpg`
 
 /* Capa: imagem real da edição, ou capa "em breve" com a logo oficial */
 function coverHTML(ed) {
-  if (ed && !ed.soon && ed.pages) {
-    return `<div class="cv cv-img"><img src="edicoes/${ed.id}/capa.jpg" alt="${esc(t("arch.coverOf"))} ${esc(tx(ed.title))}${ed.coverName ? ", " + esc(ed.coverName) : ""}" decoding="async"></div>`;
+  if (ed && (ed.cover || (!ed.soon && ed.pages))) {
+    return `<div class="cv cv-img"><img src="${esc(ed.cover || `edicoes/${ed.id}/capa.jpg`)}" alt="${esc(t("arch.coverOf"))} ${esc(tx(ed.title))}${ed.coverName ? ", " + esc(ed.coverName) : ""}" decoding="async"></div>`;
   }
   return `<div class="cv cv-soon">
     <img class="cv-logo" src="assets/logo/logo-rio-branco.png" alt="Rio Carnaval & Turismo">
@@ -225,7 +225,7 @@ const Reader = {
         }).join("");
         this.flip = this.makeFlip(book, ratio, portrait);
         this.flip.loadFromHTML(book.querySelectorAll(".pg"));
-      } else if (ed.type === "pdf" && ed.pdf) {
+      } else if (ed.pdf) {
         const r = await pdfToImages(ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
         ratio = r.ratio;
         this.labels = r.imgs.map((_, i) => `${t("reader.page")} ${i + 1}`);
