@@ -57,7 +57,6 @@ const EDITIONS = [
     coverName: "Fernanda Lacerda"
   },
   {
-  {
     id: "go-business-2024",
     mag: "go",
     year: 2024,
@@ -71,6 +70,7 @@ const EDITIONS = [
     subtitle: { pt: "Somos o que somos", en: "We are who we are" },
     coverName: "Madu Fraga"
   },
+  {
     id: "go-business-2025",
     mag: "go",
     year: 2025,
