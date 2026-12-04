@@ -8,6 +8,7 @@ const state = {
   newsCat: "all",
   archMag: "all",
   agendaType: "all",
+  spGroup: "all",
   routeKey: "antes",
   mapCats: new Set(Object.keys(PLACE_CATS)),
   cart: store.get("cart", {})
@@ -313,6 +314,69 @@ function renderGallery() {
   });
 }
 
+/* ---------- QUEM APOIA ---------- */
+function renderSupporters() {
+  $("#apoioGrid").innerHTML = SUPPORTERS.map(s => {
+    const img = `<img src="${esc(s.logo)}" alt="${esc(s.name)}" width="240" height="170" loading="lazy" decoding="async">`;
+    return `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${img}</a>` : img}</li>`;
+  }).join("");
+}
+
+/* ---------- ESCOLAS DE SAMBA (js/escolas.js) ---------- */
+const SCHOOL_FIELDS = ["founded", "colors", "president", "enredo", "carnavalesco", "interprete", "mestreBateria", "rainha", "casal", "comissao", "quadra"];
+function schoolDesc(s) {
+  if (s.desc) return tx(s.desc);
+  const parts = [];
+  if (s.founded) parts.push(`${t("schools.since")} ${String(s.founded).slice(-4)}`);
+  if (s.colors) parts.push(s.colors);
+  return parts.join(" · ");
+}
+function schoolCard(s, list, i) {
+  const p = s.photo ? PHOTOS[s.photo] : null;
+  const top = p
+    ? `<div class="sc-photo"><img src="${esc(p.thumb)}" width="${p.mw}" height="${p.mh}" style="object-position:${esc(p.pos)}" alt="" loading="lazy" decoding="async"><span class="credit credit-flat credit-mini">${esc(p.by || "Rio Carnaval")}</span>${s.logo ? `<img class="sc-flag" src="${esc(s.logo)}" alt="" loading="lazy" decoding="async">` : ""}</div>`
+    : `<div class="sc-logo">${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy" decoding="async">` : ""}</div>`;
+  return `<article class="school-card">
+    <button type="button" class="sc-btn" data-school="${list}:${i}">
+      ${top}
+      <div class="sc-text">
+        <p class="sc-group">${esc([s.group, s.league].filter(Boolean).join(" · "))}</p>
+        <h3>${esc(s.name)}</h3>
+        ${schoolDesc(s) ? `<p class="sc-desc">${esc(schoolDesc(s))}</p>` : ""}
+        ${s.enredo ? `<p class="sc-enredo"><b>${t("schools.enredo")}:</b> ${esc(s.enredo)}</p>` : ""}
+        <span class="sc-more">${t("schools.more")} →</span>
+      </div>
+    </button>
+  </article>`;
+}
+function renderSchools() {
+  $("#schoolsRio").innerHTML = SCHOOLS_RIO.map((s, i) => schoolCard(s, "rio", i)).join("");
+  const groups = [...new Set(SCHOOLS_SP.map(s => s.group).filter(Boolean))];
+  if (state.spGroup !== "all" && !groups.includes(state.spGroup)) state.spGroup = "all";
+  chips($("#schoolsSpFilters"), [["all", t("schools.all")], ...groups.map(g => [g, g])], state.spGroup, k => { state.spGroup = k; renderSchools(); });
+  $("#schoolsSp").innerHTML = SCHOOLS_SP.map((s, i) => state.spGroup === "all" || s.group === state.spGroup ? schoolCard(s, "sp", i) : "").join("");
+  $("#schoolsRioSrc").innerHTML = `${esc(t("schools.sourceRio"))} <a href="https://liesa.org.br/" target="_blank" rel="noopener">liesa.org.br</a>`;
+  $("#schoolsSpSrc").innerHTML = `${esc(t("schools.sourceSp"))} <a href="https://ligasp.com.br/" target="_blank" rel="noopener">ligasp.com.br</a>`;
+  $$("[data-school]").forEach(b => b.onclick = () => { const [l, i] = b.dataset.school.split(":"); openSchool((l === "rio" ? SCHOOLS_RIO : SCHOOLS_SP)[+i]); });
+}
+function openSchool(s) {
+  if (!s) return;
+  const p = s.photo ? PHOTOS[s.photo] : null;
+  const rows = SCHOOL_FIELDS.filter(k => s[k]).map(k => `<div><dt>${t("schools." + k)}</dt><dd>${esc(s[k])}</dd></div>`).join("");
+  const link = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  const ig = s.instagram ? s.instagram.replace(/^@/, "") : "";
+  openModal(`${p ? `<figure class="sm-photo"><img src="${esc(p.img)}" width="${p.w}" height="${p.h}" alt="${esc(s.name)}">${creditHTML(p, "credit-lb")}</figure>` : ""}
+    <div class="m-pad school-modal">
+      <div class="sm-head">${s.logo ? `<img class="sm-logo" src="${esc(s.logo)}" alt="${esc(t("schools.source"))}: ${esc(s.logoCredit || "")}">` : ""}
+        <div><p class="sc-group">${esc([s.group, s.league].filter(Boolean).join(" · "))}</p><h2 id="modalTitle">${esc(s.name)}</h2>${s.fullname ? `<p class="muted">${esc(s.fullname)}</p>` : ""}</div></div>
+      ${s.desc ? `<p>${esc(tx(s.desc))}</p>` : ""}
+      ${s.parade ? `<p class="sm-parade">${esc(s.parade)}</p>` : ""}
+      ${rows ? `<dl class="sm-facts">${rows}</dl>` : ""}
+      <p class="sm-links">${s.site ? link(s.site, t("schools.site")) : ""}${ig ? link("https://www.instagram.com/" + ig, "@" + ig) : ""}</p>
+      <p class="sm-src">${t("schools.source")}: ${link(s.source, s.sourceName || s.source)}${s.logoCredit ? ` · ${esc(s.logoCredit)}` : ""}</p>
+    </div>`, "modal-school");
+}
+
 /* ---------- TURISMO ---------- */
 function renderRoutes() {
   const keys = Object.keys(ROUTES);
@@ -389,6 +453,7 @@ function renderCredits() {
   ARTICLES.forEach(a => { const p = photoOf(a); if (p) rows.push([t("credits.in.news"), tx(a.title), p]); });
   INSTA_PHOTOS.forEach(k => rows.push([t("credits.in.insta"), "", PHOTOS[k]]));
   Object.values(BANNERS).forEach(b => { const p = photoOf(b); if (p) rows.push([t("credits.in.banner"), tx(b.title), p]); });
+  SCHOOLS_RIO.forEach(s => { const p = s.photo && PHOTOS[s.photo]; if (p) rows.push([t("nav.escolasRio"), s.name, p]); });
   $("#creditsList").innerHTML = rows.map(([where, what, p]) =>
     `<li><span class="cr-where">${esc(where)}${what ? `: ${esc(what)}` : ""}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(creditText(p))}</a></li>`).join("");
 }
@@ -589,7 +654,7 @@ function setMenu(open) {
 /* ---------- RENDER GERAL ---------- */
 function renderAll() {
   applyStrings();
-  renderHero(); renderNews(); renderAgenda(); renderArchive(true); renderGallery();
+  renderHero(); renderNews(); renderSupporters(); renderSchools(); renderAgenda(); renderArchive(true); renderGallery();
   renderRoutes(); renderMapFilters(); drawMarkers(); renderTips();
   renderPoll(); renderInsta(); renderCredits(); renderPlans(); renderShop(); renderAds(); renderBanners();
   $("#footWhats").href = whatsLink(); $("#whatsFloat").href = whatsLink();
@@ -598,7 +663,8 @@ function renderAll() {
   $("#year").textContent = new Date().getFullYear();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadContent();
   Reader.init();
   renderAll(); updateCartBadge(); applyA11y(); bindForms(); initPWA();
 

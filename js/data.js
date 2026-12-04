@@ -402,6 +402,16 @@ const TIPS = [
   }
 ];
 
+/* Quem apoia a revista (logos 960x680, PNG transparente) */
+const SUPPORTERS = [
+  { name: "Kawaii Vodka", logo: "assets/apoio/kawaii-vodka.png", url: "" },
+  { name: "Thikará Sake", logo: "assets/apoio/thikara-sake.png", url: "" },
+  { name: "4 Estações", logo: "assets/apoio/4-estacoes.png", url: "" },
+  { name: "Pokas Ideia", logo: "assets/apoio/pokas-ideia.png?v=5", url: "" },
+  { name: "Ébano Instituto Cultural", logo: "assets/apoio/ebano.png", url: "" },
+  { name: "Coco Leve", logo: "assets/apoio/coco-leve.png", url: "" }
+];
+
 const PARTNER_SLOTS = [
   { pt: "Agências de viagem", en: "Travel agencies" },
   { pt: "Hotéis e pousadas", en: "Hotels & guesthouses" },

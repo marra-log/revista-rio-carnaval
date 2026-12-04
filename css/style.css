@@ -625,3 +625,44 @@ a.credit:hover { background: rgba(5,16,40,.92); text-decoration: underline; }
 .credits-list a { color: #fff; }
 .cr-where { color: #AEBBD8; }
 @media (min-width: 800px) { .credits-list { columns: 2; display: block; } .credits-list li { margin-bottom: .25rem; } }
+
+/* ---------- Escolas de samba ---------- */
+.school-grid{display:grid;grid-template-columns:1fr;gap:1rem}
+@media(min-width:620px){.school-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:960px){.school-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1180px){#schoolsSp{grid-template-columns:repeat(4,1fr)}}
+.school-card{background:#fff;border:1px solid var(--linha);border-radius:18px;overflow:hidden;color:var(--tinta)}
+.sc-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;width:100%;height:100%}
+.sc-btn:focus-visible{outline:3px solid var(--ouro);outline-offset:-3px}
+.sc-photo{position:relative;aspect-ratio:3/2;background:var(--azul-deep)}
+.sc-photo>img:first-child{width:100%;height:100%;object-fit:cover;display:block}
+.sc-photo .credit{position:absolute;right:.5rem;bottom:.5rem}
+.sc-flag{position:absolute;left:.7rem;bottom:-1.4rem;width:84px;height:auto;border-radius:6px;background:#fff;box-shadow:0 4px 14px rgba(7,26,61,.3)}
+.sc-logo{display:grid;place-items:center;height:150px;background:var(--papel);padding:1rem}
+.sc-logo img{max-height:118px;max-width:80%;object-fit:contain}
+.sc-text{padding:1rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
+.sc-photo+.sc-text{padding-top:1.9rem}
+.sc-group{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--vermelho);margin:0}
+.school-card h3{font-family:var(--display);font-size:1.08rem;font-weight:700;letter-spacing:-.02em;margin:0}
+.sc-desc,.sc-enredo{margin:0;color:var(--cinza);font-size:.93rem}
+.sc-enredo b{color:var(--tinta)}
+.sc-more{margin-top:auto;padding-top:.4rem;font-weight:600;color:var(--azul)}
+.school-src{margin:1.4rem 0 0;font-size:.85rem;color:var(--cinza)}
+.school-src a{color:inherit}
+.sm-photo{margin:0;position:relative}
+.sm-photo img{width:100%;height:auto;max-height:52vh;object-fit:cover;display:block}
+.sm-photo .credit{position:absolute;right:.6rem;bottom:.6rem}
+.sm-head{display:flex;gap:1rem;align-items:center;margin-bottom:.8rem}
+.sm-head h2{margin:.1rem 0;font-size:var(--s2)}
+.sm-head .muted{margin:0;font-size:.9rem}
+.sm-logo{width:96px;height:auto;flex:none;object-fit:contain}
+.sm-parade{background:var(--sol);border-radius:10px;padding:.6rem .8rem;font-weight:600}
+.sm-facts{display:grid;grid-template-columns:1fr;gap:.5rem 1.2rem;margin:1rem 0}
+@media(min-width:600px){.sm-facts{grid-template-columns:1fr 1fr}}
+.sm-facts dt{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--cinza);font-weight:600}
+.sm-facts dd{margin:0}
+.sm-links{display:flex;gap:1rem;flex-wrap:wrap}
+.sm-links a,.sm-src a{color:var(--azul);font-weight:600}
+.sm-src{font-size:.85rem;color:var(--cinza);margin-bottom:0}
+.mainnav a{padding:.5rem .55rem;font-size:.88rem}
+.modal-school{width:min(720px,calc(100% - 1rem))}

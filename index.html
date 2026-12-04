@@ -20,7 +20,7 @@
   <script>
     /* Limpa uma única vez o cache das versões antigas do app (evita CSS antigo com HTML novo) */
     (function () {
-      var V = "6";
+      var V = "7";
       try {
         if (localStorage.getItem("rc_cache_v") === V) return;
         localStorage.setItem("rc_cache_v", V);
@@ -32,7 +32,7 @@
     })();
   </script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
@@ -70,6 +70,8 @@
     <nav class="mainnav" aria-label="Principal">
       <a href="#edicoes" data-i18n="nav.revista">Revista</a>
       <a href="#noticias" data-i18n="nav.noticias">Notícias</a>
+      <a href="#escolas-rio" data-i18n="nav.escolasRio">Escolas Rio</a>
+      <a href="#escolas-sp" data-i18n="nav.escolasSp">Escolas SP</a>
       <a href="#agenda" data-i18n="nav.agenda">Agenda</a>
       <a href="#turismo" data-i18n="nav.turismo">Turismo</a>
       <a href="#comunidade" data-i18n="nav.comunidade">Comunidade</a>
@@ -94,6 +96,8 @@
     <nav aria-label="Menu">
       <a href="#edicoes" data-i18n="nav.revista">Revista</a>
       <a href="#noticias" data-i18n="nav.noticias">Notícias</a>
+      <a href="#escolas-rio" data-i18n="nav.escolasRio">Escolas Rio</a>
+      <a href="#escolas-sp" data-i18n="nav.escolasSp">Escolas SP</a>
       <a href="#agenda" data-i18n="nav.agenda">Agenda</a>
       <a href="#turismo" data-i18n="nav.turismo">Turismo</a>
       <a href="#comunidade" data-i18n="nav.comunidade">Comunidade</a>
@@ -144,7 +148,28 @@
 
     <section class="block apoio" id="apoio" aria-labelledby="apoioTitle">
       <div class="block-head"><h2 id="apoioTitle" data-i18n="apoio.title">Quem apoia a revista</h2></div>
-      <ul class="apoio-grid"><li><img src="assets/apoio/kawaii-vodka.png" alt="Kawaii Vodka" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/thikara-sake.png" alt="Thikará Sake" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/4-estacoes.png" alt="4 Estações" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/pokas-ideia.png?v=5" alt="Pokas Ideia" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/ebano.png" alt="Ébano Instituto Cultural" width="240" height="170" loading="lazy" decoding="async"></li></ul>
+      <ul class="apoio-grid" id="apoioGrid"><li><img src="assets/apoio/kawaii-vodka.png" alt="Kawaii Vodka" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/thikara-sake.png" alt="Thikará Sake" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/4-estacoes.png" alt="4 Estações" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/pokas-ideia.png?v=5" alt="Pokas Ideia" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/ebano.png" alt="Ébano Instituto Cultural" width="240" height="170" loading="lazy" decoding="async"></li><li><img src="assets/apoio/coco-leve.png" alt="Coco Leve" width="240" height="170" loading="lazy" decoding="async"></li></ul>
+    </section>
+
+    <!-- ESCOLAS DO RIO (LIESA) -->
+    <section class="block schools" id="escolas-rio" aria-labelledby="schRioTitle">
+      <div class="block-head">
+        <h2 id="schRioTitle" data-i18n="schools.rio.title">Escolas do Rio</h2>
+        <p data-i18n="schools.rio.lead">As escolas do Grupo Especial do Carnaval carioca.</p>
+      </div>
+      <div class="school-grid" id="schoolsRio"></div>
+      <p class="school-src" id="schoolsRioSrc"></p>
+    </section>
+
+    <!-- ESCOLAS DE SÃO PAULO (Liga-SP) -->
+    <section class="block block-sun schools" id="escolas-sp" aria-labelledby="schSpTitle">
+      <div class="block-head">
+        <h2 id="schSpTitle" data-i18n="schools.sp.title">Escolas de São Paulo</h2>
+        <p data-i18n="schools.sp.lead">As escolas da Liga-SP no Anhembi: Grupo Especial e Grupos de Acesso.</p>
+      </div>
+      <div class="chips" id="schoolsSpFilters" role="toolbar" aria-label="Grupos"></div>
+      <div class="school-grid" id="schoolsSp"></div>
+      <p class="school-src" id="schoolsSpSrc"></p>
     </section>
 
     <!-- AGENDA -->
@@ -370,14 +395,16 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/fotos.js?v=6"></script>
-  <script src="js/data.js?v=6"></script>
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/art.js?v=6"></script>
+  <script src="js/fotos.js?v=7"></script>
+  <script src="js/escolas.js?v=7"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/i18n.js?v=7"></script>
+  <script src="js/art.js?v=7"></script>
   <script src="vendor/page-flip.browser.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/flipbook.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/flipbook.js?v=7"></script>
+  <script src="js/content.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
   <!-- Vercel Web Analytics: ative em Project > Analytics no painel da Vercel -->
   <script defer src="/_vercel/insights/script.js"></script>
 </body>
