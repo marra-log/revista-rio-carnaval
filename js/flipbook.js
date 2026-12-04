@@ -210,7 +210,7 @@ const Reader = {
     this.ed = ed;
     document.getElementById("readerTitle").textContent = tx(ed.title);
     document.getElementById("rDown").hidden = !(ed.pdf || ed.pages);
-    document.getElementById("rZoom").hidden = !ed.pages;
+    document.getElementById("rZoom").hidden = !(ed.pages && !ed.pdf);
     this.closeZoom();
     this.panel.hidden = true;
     this.loading.textContent = t("reader.loading");
@@ -224,7 +224,15 @@ const Reader = {
     let ratio = 1.414;
     let portrait = window.innerWidth < 820;
     try {
-      if (ed.pages && ed.size) {
+      if (ed.pdf) {
+        this.pdfRender = null;
+        const r = await attachPdfBook(book, ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
+        ratio = r.ratio;
+        this.labels = Array.from({ length: r.n }, (_, i) => `${t("reader.page")} ${i + 1}`);
+        this.pdfRender = r.render;
+        this.flip = this.makeFlip(book, ratio, portrait);
+        this.flip.loadFromHTML(book.querySelectorAll(".pg"));
+      } else if (ed.pages && ed.size) {
         // páginas em imagem (geradas do PDF)
         ratio = ed.size[1] / ed.size[0];
         if (ratio < 1) portrait = true;          // páginas deitadas (mídia kit): uma por vez
@@ -234,14 +242,6 @@ const Reader = {
           const hard = i === 0 || i === n - 1;
           return `<div class="pg pg-photo${hard ? " pg-hard" : ""}"${hard ? ' data-density="hard"' : ""}><img src="${pageURL(ed, i + 1)}" alt="${t("reader.page")} ${i + 1}" ${i < 4 ? "" : 'loading="lazy"'} decoding="async"></div>`;
         }).join("");
-        this.flip = this.makeFlip(book, ratio, portrait);
-        this.flip.loadFromHTML(book.querySelectorAll(".pg"));
-      } else if (ed.pdf) {
-        this.pdfRender = null;
-        const r = await attachPdfBook(book, ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
-        ratio = r.ratio;
-        this.labels = Array.from({ length: r.n }, (_, i) => `${t("reader.page")} ${i + 1}`);
-        this.pdfRender = r.render;
         this.flip = this.makeFlip(book, ratio, portrait);
         this.flip.loadFromHTML(book.querySelectorAll(".pg"));
       } else {
