@@ -3,7 +3,7 @@ import { sql, json } from "./db.js";
 
 const COOKIE = "rc_admin";
 const MAX_AGE = 12 * 60 * 60; // 12 h
-const WINDOW_MIN = 15, MAX_FAILS = 5;
+const WINDOW_MIN = 15, MAX_FAILS = 5, MAX_FAILS_GLOBAL = 20; // por IP e no total (contra IPs rotativos)
 
 const b64u = buf => Buffer.from(buf).toString("base64url");
 
@@ -64,8 +64,9 @@ export function clientIp(request) {
 }
 
 export async function tooManyAttempts(ip) {
-  const r = await sql`select count(*)::int as n from login_attempts where ip = ${ip} and ok = false and at > now() - make_interval(mins => ${WINDOW_MIN})`;
-  return r[0].n >= MAX_FAILS;
+  const r = await sql`select count(*) filter (where ip = ${ip})::int as mine, count(*)::int as total
+    from login_attempts where ok = false and at > now() - make_interval(mins => ${WINDOW_MIN})`;
+  return r[0].mine >= MAX_FAILS || r[0].total >= MAX_FAILS_GLOBAL;
 }
 export async function recordAttempt(ip, ok) {
   await sql`insert into login_attempts (ip, ok) values (${ip}, ${ok})`;
