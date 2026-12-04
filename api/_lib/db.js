@@ -10,7 +10,7 @@ export function sql(strings, ...vals) {
 export const SECTIONS = [
   "CONFIG", "MAGAZINES", "EDITIONS", "ARTICLES", "CATEGORIES", "EVENTS", "EVENT_TYPES", "GALLERY",
   "ROUTES", "PLACES", "PLACE_CATS", "TIPS", "SUPPORTERS", "PARTNER_SLOTS", "POLL", "PLANS", "PRODUCTS",
-  "INSTA_PHOTOS", "BANNERS", "AD_FORMATS", "AD_FACTS", "SCHOOLS_RIO", "SCHOOLS_SP", "PHOTOS"
+  "INSTA_PHOTOS", "PARTNER_BANNERS", "BANNERS", "AD_FORMATS", "AD_FACTS", "SCHOOLS_RIO", "SCHOOLS_SP", "PHOTOS"
 ];
 
 export const json = (data, status = 200, headers = {}) =>

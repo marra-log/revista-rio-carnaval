@@ -9,6 +9,7 @@ const STRINGS = {
     "nav.comunidade": "Comunidade",
     "nav.loja": "Loja",
     "nav.anuncie": "Anuncie",
+    "nav.midiaKit": "Mídia Kit",
     "nav.assine": "Assine",
     "nav.menu": "Abrir menu",
     "nav.close": "Fechar menu",
@@ -25,7 +26,7 @@ const STRINGS = {
     "hero.pdf": "Baixar PDF",
     "hero.countdown": "dias para o Carnaval 2027",
     "hero.countdownNow": "É Carnaval no Rio",
-    "hero.coverHint": "Toque na capa para ver o mídia kit",
+    "hero.coverHint": "Toque na capa para ver as edições",
 
     "news.title": "Notícias",
     "news.lead": "Escolas de samba, enredos, ensaios, blocos e turismo.",
@@ -161,6 +162,9 @@ const STRINGS = {
     "shop.add": "Adicionar ao carrinho",
     "shop.added": "Adicionado ao carrinho",
 
+    "midia.title": "Mídia kit",
+    "midia.lead": "A edição especial Carnaval 2027, nas mãos do público VIP da Sapucaí. Folheie o mídia kit, veja os formatos e fale com o comercial.",
+    "midia.plansLead": "Planos de assinatura da revista digital.",
     "ads.title": "Anuncie",
     "ads.lead": "Sua marca na edição especial Carnaval 2027, nas mãos do público VIP da Sapucaí, no Rio de Janeiro e em São Paulo.",
     "ads.kit": "Pedir o media kit",
@@ -248,6 +252,7 @@ const STRINGS = {
     "nav.comunidade": "Community",
     "nav.loja": "Shop",
     "nav.anuncie": "Advertise",
+    "nav.midiaKit": "Media Kit",
     "nav.assine": "Subscribe",
     "nav.menu": "Open menu",
     "nav.close": "Close menu",
@@ -264,7 +269,7 @@ const STRINGS = {
     "hero.pdf": "Download PDF",
     "hero.countdown": "days to Carnival 2027",
     "hero.countdownNow": "It's Carnival in Rio",
-    "hero.coverHint": "Tap the cover to view the media kit",
+    "hero.coverHint": "Tap the cover to see the issues",
 
     "news.title": "News",
     "news.lead": "Samba schools, themes, rehearsals, street parties and travel.",
@@ -400,6 +405,9 @@ const STRINGS = {
     "shop.add": "Add to cart",
     "shop.added": "Added to cart",
 
+    "midia.title": "Media kit",
+    "midia.lead": "The Carnival 2027 special issue, in the hands of Sambadrome VIP guests. Flip through the media kit, see the formats and talk to our sales team.",
+    "midia.plansLead": "Digital magazine subscription plans.",
     "ads.title": "Advertise",
     "ads.lead": "Your brand in the Carnival 2027 special issue, in the hands of the Sambadrome's VIP crowd in Rio de Janeiro and São Paulo.",
     "ads.kit": "Request the media kit",

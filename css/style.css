@@ -670,3 +670,25 @@ a.credit:hover { background: rgba(5,16,40,.92); text-decoration: underline; }
 
 .dev-by{display:flex;align-items:center;justify-content:center;gap:.55rem;margin:1rem 0 0;font-size:.8rem;color:#93A3C6}
 .dev-by img{height:28px;width:auto;display:block}
+
+/* Capa do hero agora é um link */
+a.cover-stage { color: inherit; text-decoration: none; cursor: pointer; display: block; }
+.ads-cta-home { max-width: 40rem; }
+.ads-cta-home .ads-lead { margin: 0 0 1.2rem; font-size: var(--s1); }
+
+/* Carrossel de banners de parceiros */
+.ad-carousel { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--linha); background: #fff; touch-action: pan-y; }
+.ad-track { display: flex; transition: transform .45s ease; will-change: transform; }
+.ad-slide { flex: 0 0 100%; min-width: 100%; display: block; color: inherit; text-decoration: none; }
+.ad-slide img, .ad-slide picture { width: 100%; display: block; }
+.ad-slide img { height: auto; aspect-ratio: 4 / 1; object-fit: contain; background: #F5F7FB; }
+@media (max-width: 640px) { .ad-slide img { aspect-ratio: 8 / 2.8; } }
+.ad-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem; padding: .55rem .4rem .7rem; }
+.ad-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--linha); cursor: pointer; }
+.ad-dots button[aria-current="true"] { background: var(--vermelho); transform: scale(1.2); }
+.pg canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+
+/* Página /midia-kit */
+.midia-hero { padding: 2.5rem 0 1rem; }
+.midia-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1.2rem 0 0; }

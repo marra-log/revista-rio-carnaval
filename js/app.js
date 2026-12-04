@@ -47,7 +47,7 @@ async function downloadEdition(ed) {
   if (ed.premium && !isMember()) {
     openModal(`<div class="m-pad m-center"><svg class="ic ic-big"><use href="#i-lock"/></svg>
       <h2 id="modalTitle">${t("paywall.title")}</h2><p>${t("paywall.text")}</p>
-      <a class="btn btn-primary" href="#assine" data-close-go>${t("paywall.cta")}</a></div>`);
+      <a class="btn btn-primary" href="/midia-kit#assine" data-close-go>${t("paywall.cta")}</a></div>`);
     if ($("#reader").open) $("#reader").close();
     return;
   }
@@ -78,7 +78,7 @@ function applyStrings() {
 function renderHero() {
   if (!$("#heroSky").innerHTML) $("#heroSky").innerHTML = ART.skyline();
   $("#heroCoverArt").innerHTML = coverHTML(currentEdition());
-  $("#heroCover").setAttribute("aria-label", t("hero.kit"));
+  $("#heroCover").setAttribute("aria-label", t("hero.coverHint"));
   const days = Math.ceil((new Date(CONFIG.carnavalStart) - new Date()) / 86400000);
   $("#countdown").innerHTML = days > 0
     ? `<b>${days}</b> <span>${t("hero.countdown")}</span>`
@@ -247,7 +247,7 @@ function issueCard(e) {
         <p class="issue-release">${esc(tx(e.release))}${e.coverName ? `. ${t("arch.onCover")} ${esc(e.coverName)}` : ""}</p>
         <div class="issue-actions">
           <a class="btn btn-small btn-primary" href="#comunidade">${t("arch.notify")}</a>
-          <button type="button" class="btn btn-small btn-ghost-light" data-read="${MEDIA_KIT_ID}">${t("arch.kit")}</button>
+          <a class="btn btn-small btn-ghost-light" href="/midia-kit">${t("arch.kit")}</a>
         </div>
       </div>
     </article>`;
@@ -492,7 +492,8 @@ function bindForms() {
 
 /* ---------- ASSINATURA ---------- */
 function renderPlans() {
-  $("#planList").innerHTML = PLANS.map(p => `
+  const pl = $("#planList"); if (!pl) return;
+  pl.innerHTML = PLANS.map(p => `
     <div class="plan${p.highlight ? " plan-hi" : ""}">
       ${p.highlight ? `<p class="plan-flag">${t("plans.popular")}</p>` : ""}
       <h3>${esc(tx(p.name))}</h3>
@@ -551,32 +552,71 @@ function openCart() {
 }
 
 /* ---------- BANNERS ---------- */
+const _carousels = [];
+function stopCarousels() { _carousels.splice(0).forEach(c => clearInterval(c.tm)); }
+
 function renderBanners() {
-  Object.entries(BANNERS).forEach(([slot, b]) => {
-    const el = document.getElementById("banner-" + slot); if (!el) return;
-    if (b.img) {
-      el.innerHTML = `<span class="adslot-label">${t("ad.label")}</span>
-        <a class="banner-img" href="${esc(b.link || "#")}" target="_blank" rel="noopener sponsored">
-          <picture>${b.imgMobile ? `<source media="(max-width: 640px)" srcset="${esc(b.imgMobile)}">` : ""}<img src="${esc(b.img)}" alt="${esc(b.alt || "")}" loading="lazy"></picture>
-        </a>`;
-      return;
-    }
+  stopCarousels();
+  const items = (typeof PARTNER_BANNERS !== "undefined" ? PARTNER_BANNERS : []).filter(b => b && b.active !== false && (b.img || b.imgMobile));
+  ["banner-topo", "banner-meio"].forEach((id, offset) => {
+    const el = document.getElementById(id); if (!el) return;
+    if (!items.length) { el.innerHTML = ""; return; }
+    const start = offset % items.length;
+    const slides = items.slice(start).concat(items.slice(0, start));
     el.innerHTML = `<span class="adslot-label">${t("ad.label")}</span>
-      <a class="banner banner-${slot}" href="#anuncie">
-        <span class="banner-art">${photoOf(b) ? mediaHTML(b) + `<span class="credit credit-flat">${esc(creditText(photoOf(b)))}</span>` : ART.scene(b.art)}</span>
-        <span class="banner-text"><b>${esc(tx(b.title))}</b><span>${esc(tx(b.text))}</span></span>
-        <span class="btn btn-small ${slot === "meio" ? "btn-sub" : "btn-primary"}">${esc(tx(b.cta))}</span>
-      </a>`;
+      <div class="ad-carousel" data-carousel>
+        <div class="ad-track">${slides.map(b => {
+          const href = b.link || "";
+          const pic = `<picture>${b.imgMobile ? `<source media="(max-width: 640px)" srcset="${esc(b.imgMobile)}">` : ""}<img src="${esc(b.img)}" alt="${esc(b.alt || b.name || "")}" width="1200" height="300" loading="lazy" decoding="async"></picture>`;
+          return href
+            ? `<a class="ad-slide" href="${esc(href)}" ${href.startsWith("/") || href.startsWith("#") ? "" : 'target="_blank" rel="noopener sponsored"'}>${pic}</a>`
+            : `<div class="ad-slide">${pic}</div>`;
+        }).join("")}</div>
+        <div class="ad-dots" role="tablist">${slides.map((_, i) => `<button type="button" aria-label="${i + 1}" aria-current="${i === 0}"></button>`).join("")}</div>
+      </div>`;
+    bindCarousel(el.querySelector("[data-carousel]"), slides.length);
   });
+}
+
+function bindCarousel(root, n) {
+  if (!root || n < 2) return;
+  const track = root.querySelector(".ad-track");
+  const dots = [...root.querySelectorAll(".ad-dots button")];
+  let i = 0, tm, paused = false, startX = 0, dx = 0, down = false;
+  const go = k => { i = (k + n) % n; track.style.transform = `translateX(${-i * 100}%)`; dots.forEach((d, j) => d.setAttribute("aria-current", j === i)); };
+  const tick = () => { if (!paused) go(i + 1); };
+  const st = { tm: null };
+  const play = () => { clearInterval(st.tm); st.tm = setInterval(tick, 5000); };
+  dots.forEach((d, j) => d.onclick = ev => { ev.stopPropagation(); go(j); play(); });
+  root.addEventListener("mouseenter", () => { paused = true; });
+  root.addEventListener("mouseleave", () => { paused = false; });
+  root.addEventListener("focusin", () => { paused = true; });
+  root.addEventListener("focusout", () => { paused = false; });
+  root.addEventListener("pointerdown", e => {
+    if (e.target.closest(".ad-dots")) return;
+    down = true; startX = e.clientX; dx = 0; paused = true;
+  });
+  root.addEventListener("pointermove", e => { if (down) dx = e.clientX - startX; });
+  root.addEventListener("pointerup", () => {
+    if (!down) return;
+    down = false; paused = false;
+    if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1));
+    play();
+  });
+  play();
+  _carousels.push(st);
 }
 
 /* ---------- ANUNCIE ---------- */
 function renderAds() {
   const brl = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(v);
-  $("#formatList").innerHTML = AD_FORMATS.map(f => `<li><div><h4>${esc(tx(f.title))}</h4>${f.spec ? `<p>${esc(tx(f.spec))}</p>` : ""}</div><b>${brl(f.price)}</b></li>`).join("");
-  $("#factList").innerHTML = AD_FACTS.map(f => `<li><b>${esc(f.big)}</b><span>${esc(tx(f.label))}</span></li>`).join("");
-  const msg = LANG === "pt" ? "Olá! Quero anunciar na edição especial Carnaval 2027 da Rio Carnaval & Turismo." : "Hi! I'd like to advertise in the Rio Carnaval & Turismo Carnival 2027 special issue.";
-  $("#adsWhats").href = whatsLink(msg);
+  const fl = $("#formatList"), fa = $("#factList"), wa = $("#adsWhats");
+  if (fl) fl.innerHTML = AD_FORMATS.map(f => `<li><div><h4>${esc(tx(f.title))}</h4>${f.spec ? `<p>${esc(tx(f.spec))}</p>` : ""}</div><b>${brl(f.price)}</b></li>`).join("");
+  if (fa) fa.innerHTML = AD_FACTS.map(f => `<li><b>${esc(f.big)}</b><span>${esc(tx(f.label))}</span></li>`).join("");
+  if (wa) {
+    const msg = LANG === "pt" ? "Olá! Quero anunciar na edição especial Carnaval 2027 da Rio Carnaval & Turismo." : "Hi! I'd like to advertise in the Rio Carnaval & Turismo Carnival 2027 special issue.";
+    wa.href = whatsLink(msg);
+  }
 }
 
 /* ---------- LOGIN e BUSCA ---------- */
@@ -673,9 +713,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $$("#drawer a").forEach(a => a.addEventListener("click", () => setMenu(false)));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#drawer").hidden) setMenu(false); });
 
-  const openKit = () => { location.hash = `ler/${MEDIA_KIT_ID}`; };
-  $("#heroKit").onclick = $("#heroCover").onclick = $("#adsKitRead").onclick = openKit;
-  $("#adsKitDown").onclick = () => downloadEdition(EDITIONS.find(e => e.id === MEDIA_KIT_ID));
+  const adsDown = $("#adsKitDown");
+  if (adsDown) adsDown.onclick = () => downloadEdition(EDITIONS.find(e => e.id === MEDIA_KIT_ID));
+  const adsRead = $("#adsKitRead");
+  if (adsRead && adsRead.tagName === "BUTTON") adsRead.onclick = () => { location.href = "/midia-kit"; };
   const openGuide = () => openModal(`<div class="lb-zoom"><img src="assets/fotos/guia-da-sapucai.jpg" alt="${esc(t("tour.guide"))}"></div><p class="lb-cap" id="modalTitle">${t("tour.guide")}</p>`, "modal-lightbox modal-guide");
   $("#guiaOpen").onclick = $("#guiaBtn").onclick = openGuide;
 

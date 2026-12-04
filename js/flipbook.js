@@ -134,32 +134,43 @@ function loadPdfJs() {
   if (pdfjsReady) return pdfjsReady;
   pdfjsReady = new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = "vendor/pdf.min.js";
-    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; res(window.pdfjsLib); };
+    s.src = "/vendor/pdf.min.js";
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js"; res(window.pdfjsLib); };
     s.onerror = () => { pdfjsReady = null; rej(new Error("pdfjs")); };
     document.head.appendChild(s);
   });
   return pdfjsReady;
 }
 
-async function pdfToImages(url, onProgress) {
+async function attachPdfBook(book, url, onProgress) {
   const pdfjs = await loadPdfJs();
-  const doc = await pdfjs.getDocument(url).promise;
-  const imgs = [];
-  let ratio = 1.414;
-  for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    const base = page.getViewport({ scale: 1 });
-    if (i === 1) ratio = base.height / base.width;
-    const scale = Math.min(2.2, 1100 / base.width);
-    const vp = page.getViewport({ scale });
-    const canvas = document.createElement("canvas");
-    canvas.width = vp.width; canvas.height = vp.height;
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-    imgs.push(canvas.toDataURL("image/jpeg", 0.86));
-    onProgress && onProgress(i, doc.numPages);
+  const doc = await pdfjs.getDocument({ url, withCredentials: false }).promise;
+  const n = doc.numPages;
+  const first = await doc.getPage(1);
+  const base = first.getViewport({ scale: 1 });
+  const ratio = base.height / base.width;
+  const scale = Math.min(1.7, 900 / base.width);
+  book.innerHTML = Array.from({ length: n }, (_, i) => {
+    const hard = i === 0 || i === n - 1;
+    return `<div class="pg pg-photo${hard ? " pg-hard" : ""}"${hard ? ' data-density="hard"' : ""} data-pdf-page="${i + 1}"><canvas></canvas></div>`;
+  }).join("");
+  const rendered = new Set();
+  async function render(i) {
+    if (i < 1 || i > n || rendered.has(i)) return;
+    rendered.add(i);
+    try {
+      const page = await doc.getPage(i);
+      const vp = page.getViewport({ scale });
+      const canvas = book.querySelector(`[data-pdf-page="${i}"] canvas`);
+      if (!canvas) return;
+      canvas.width = vp.width; canvas.height = vp.height;
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    } catch (e) { rendered.delete(i); }
   }
-  return { imgs, ratio };
+  const firstBatch = Math.min(4, n);
+  for (let i = 1; i <= firstBatch; i++) await render(i);
+  onProgress && onProgress(firstBatch, n);
+  return { ratio, n, render };
 }
 
 /* ---------- Leitor ---------- */
@@ -226,11 +237,13 @@ const Reader = {
         this.flip = this.makeFlip(book, ratio, portrait);
         this.flip.loadFromHTML(book.querySelectorAll(".pg"));
       } else if (ed.pdf) {
-        const r = await pdfToImages(ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
+        this.pdfRender = null;
+        const r = await attachPdfBook(book, ed.pdf, (i, n) => { this.loading.textContent = `${t("reader.loading")} ${i}/${n}`; });
         ratio = r.ratio;
-        this.labels = r.imgs.map((_, i) => `${t("reader.page")} ${i + 1}`);
+        this.labels = Array.from({ length: r.n }, (_, i) => `${t("reader.page")} ${i + 1}`);
+        this.pdfRender = r.render;
         this.flip = this.makeFlip(book, ratio, portrait);
-        this.flip.loadFromImages(r.imgs);
+        this.flip.loadFromHTML(book.querySelectorAll(".pg"));
       } else {
         const pages = editionPages(ed);
         this.labels = pages.map(p => p.label);
@@ -246,7 +259,13 @@ const Reader = {
       return;
     }
     this.loading.hidden = true;
-    this.flip.on("flip", () => this.sync());
+    this.flip.on("flip", () => {
+      this.sync();
+      if (this.pdfRender) {
+        const p = (this.flip.getCurrentPageIndex ? this.flip.getCurrentPageIndex() : 0) + 1;
+        [p - 1, p, p + 1, p + 2, p + 3].forEach(i => this.pdfRender(i));
+      }
+    });
     this.flip.on("changeOrientation", () => this.sync());
     if (startPage) this.flip.turnToPage(Math.min(startPage, this.flip.getPageCount() - 1));
     this.sync();
@@ -277,6 +296,7 @@ const Reader = {
 
   teardown() {
     if (this.flip) { try { this.flip.destroy(); } catch (e) {} this.flip = null; }
+    this.pdfRender = null;
     this.stage.querySelectorAll(".book, .stf__parent").forEach(n => n.remove());
   },
 

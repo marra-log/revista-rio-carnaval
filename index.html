@@ -20,7 +20,7 @@
   <script>
     /* Limpa uma única vez o cache das versões antigas do app (evita CSS antigo com HTML novo) */
     (function () {
-      var V = "10";
+      var V = "11";
       try {
         if (localStorage.getItem("rc_cache_v") === V) return;
         localStorage.setItem("rc_cache_v", V);
@@ -32,7 +32,7 @@
     })();
   </script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
@@ -76,7 +76,8 @@
       <a href="#turismo" data-i18n="nav.turismo">Turismo</a>
       <a href="#comunidade" data-i18n="nav.comunidade">Comunidade</a>
       <a href="#loja" data-i18n="nav.loja">Loja</a>
-      <a href="#anuncie" data-i18n="nav.anuncie">Anuncie</a>
+      <a href="/midia-kit" data-i18n="nav.midiaKit">Mídia Kit</a>
+      <a href="/midia-kit" data-i18n="nav.anuncie">Anuncie</a>
     </nav>
     <div class="tools">
       <div class="lang" role="group" aria-label="Idioma / Language">
@@ -86,7 +87,7 @@
       <button class="icon-btn" type="button" data-open="search" data-i18n-aria="nav.search" aria-label="Buscar"><svg><use href="#i-search"/></svg></button>
       <button class="icon-btn hide-sm" type="button" data-open="login" data-i18n-aria="nav.account" aria-label="Entrar"><svg><use href="#i-user"/></svg></button>
       <button class="icon-btn cart-btn" type="button" data-open="cart" data-i18n-aria="nav.cart" aria-label="Carrinho"><svg><use href="#i-bag"/></svg><span class="badge" id="cartCount" hidden>0</span></button>
-      <a class="btn btn-sub hide-sm" href="#assine" data-i18n="nav.assine">Assine</a>
+      <a class="btn btn-sub hide-sm" href="/midia-kit#assine" data-i18n="nav.assine">Assine</a>
       <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="drawer" data-i18n-aria="nav.menu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
     </div>
   </header>
@@ -102,8 +103,9 @@
       <a href="#turismo" data-i18n="nav.turismo">Turismo</a>
       <a href="#comunidade" data-i18n="nav.comunidade">Comunidade</a>
       <a href="#loja" data-i18n="nav.loja">Loja</a>
-      <a href="#assine" data-i18n="nav.assine">Assine</a>
-      <a href="#anuncie" data-i18n="nav.anuncie">Anuncie</a>
+      <a href="/midia-kit#assine" data-i18n="nav.assine">Assine</a>
+      <a href="/midia-kit" data-i18n="nav.midiaKit">Mídia Kit</a>
+      <a href="/midia-kit" data-i18n="nav.anuncie">Anuncie</a>
     </nav>
     <div class="drawer-actions">
       <button class="btn btn-ghost-light" type="button" data-open="login" data-i18n="nav.account">Entrar</button>
@@ -120,15 +122,14 @@
         <p class="hero-lead" data-i18n="hero.lead">Carnaval na Sapucaí, com Fabi Frota na capa e distribuição no Rio de Janeiro e em São Paulo.</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="#edicoes" data-i18n="hero.read">Ler as edições</a>
-          <button class="btn btn-ghost-light" type="button" id="heroKit" data-i18n="hero.kit">Ver o mídia kit</button>
         </div>
         <p class="countdown" id="countdown" aria-live="polite"></p>
       </div>
       <div class="hero-cover">
-        <button class="cover-stage" type="button" id="heroCover" aria-describedby="coverHint">
+        <a class="cover-stage" href="#edicoes" id="heroCover" aria-describedby="coverHint">
           <span class="cover-3d" id="heroCoverArt"></span>
-        </button>
-        <p class="cover-hint" id="coverHint" data-i18n="hero.coverHint">Toque na capa para ver o mídia kit</p>
+        </a>
+        <p class="cover-hint" id="coverHint" data-i18n="hero.coverHint">Toque na capa para ver as edições</p>
       </div>
       <div class="hero-sky" id="heroSky" aria-hidden="true"></div>
       <div class="serpentina" aria-hidden="true"></div>
@@ -280,14 +281,6 @@
       </div>
     </section>
 
-    <!-- ASSINATURA -->
-    <section class="block block-ink" id="assine" aria-labelledby="plansTitle">
-      <div class="block-head">
-        <h2 id="plansTitle" data-i18n="plans.title">Assine a revista</h2>
-        <p data-i18n="plans.lead">Leia de graça ou assine para baixar as edições.</p>
-      </div>
-      <div class="plans" id="planList"></div>
-    </section>
 
     <!-- LOJA -->
     <section class="block" id="loja" aria-labelledby="shopTitle">
@@ -298,23 +291,14 @@
       <div class="products" id="productList"></div>
     </section>
 
-    <!-- ANUNCIE -->
+    <!-- ANUNCIE: convite, sem preços (preços e o kit estão em /midia-kit) -->
     <section class="block block-ads" id="anuncie" aria-labelledby="adsTitle">
-      <div class="ads-grid">
-        <div>
-          <h2 id="adsTitle" data-i18n="ads.title">Anuncie</h2>
-          <p class="ads-lead" data-i18n="ads.lead">Sua marca na edição especial Carnaval 2027, nas mãos do público VIP da Sapucaí.</p>
-          <ul class="facts" id="factList"></ul>
-          <div class="hero-cta">
-            <button class="btn btn-primary" type="button" id="adsKitRead" data-i18n="ads.kitRead">Ver o mídia kit</button>
-            <button class="btn btn-ghost-light" type="button" id="adsKitDown"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="ads.kitDown">Baixar o mídia kit</span></button>
-            <a class="btn btn-ghost-light" id="adsWhats" href="#" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg><span data-i18n="ads.talk">Reservar pelo WhatsApp</span></a>
-          </div>
-        </div>
-        <div>
-          <h3 class="formats-title" data-i18n="ads.formats">Formatos na revista impressa</h3>
-          <ul class="formats" id="formatList"></ul>
-          <p class="formats-note" data-i18n="ads.packs">Pacotes com condições especiais: consulte.</p>
+      <div class="ads-cta-home">
+        <h2 id="adsTitle" data-i18n="ads.title">Anuncie</h2>
+        <p class="ads-lead" data-i18n="ads.lead">Sua marca na edição especial Carnaval 2027, nas mãos do público VIP da Sapucaí.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/midia-kit" data-i18n="ads.kitRead">Ver o mídia kit</a>
+          <a class="btn btn-ghost-light" href="/midia-kit#formatos" data-i18n="ads.formats">Formatos na revista impressa</a>
         </div>
       </div>
     </section>
@@ -396,16 +380,16 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/fotos.js?v=10"></script>
-  <script src="js/escolas.js?v=10"></script>
-  <script src="js/data.js?v=10"></script>
-  <script src="js/i18n.js?v=10"></script>
-  <script src="js/art.js?v=10"></script>
+  <script src="js/fotos.js?v=11"></script>
+  <script src="js/escolas.js?v=11"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/i18n.js?v=11"></script>
+  <script src="js/art.js?v=11"></script>
   <script src="vendor/page-flip.browser.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/flipbook.js?v=10"></script>
-  <script src="js/content.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/flipbook.js?v=11"></script>
+  <script src="js/content.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
   <!-- Vercel Web Analytics: ative em Project > Analytics no painel da Vercel -->
   <script defer src="/_vercel/insights/script.js"></script>
 </body>

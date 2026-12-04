@@ -57,6 +57,20 @@ const EDITIONS = [
     coverName: "Fernanda Lacerda"
   },
   {
+  {
+    id: "go-business-2024",
+    mag: "go",
+    year: 2024,
+    date: "2024-02",
+    pages: 84, size: [1000, 1342], pt: [581.1, 779.5],
+    type: "pdf",
+    pdf: "https://ngobkkk449wkpuzd.public.blob.vercel-storage.com/edicoes/go-business-2024.pdf",
+    cover: "edicoes/go-business-2024/capa.webp",
+    premium: false,
+    title: { pt: "GO Business Carnival 2024", en: "GO Business Carnival 2024" },
+    subtitle: { pt: "Somos o que somos", en: "We are who we are" },
+    coverName: "Madu Fraga"
+  },
     id: "go-business-2025",
     mag: "go",
     year: 2025,
@@ -476,6 +490,20 @@ const PRODUCTS = [
    da própria revista ("anuncie aqui"). */
 /* Fotos do bloco "No Instagram" (chaves de js/fotos.js) */
 const INSTA_PHOTOS = ["i-bandeira", "i-passista", "i-comissao", "i-diabos", "i-rainha", "i-roda"];
+
+
+/* Banners rotativos de parceiros (slots de publicidade). active: false esconde o slide. */
+const PARTNER_BANNERS = [
+  { id: "kawaii-vodka", name: "Kawaii Vodka", img: "assets/banners/kawaii-vodka.webp", imgMobile: "assets/banners/kawaii-vodka-m.webp", link: "", alt: "Kawaii Vodka", active: true },
+  { id: "thikara-sake", name: "Thikará Sake", img: "assets/banners/thikara-sake.webp", imgMobile: "assets/banners/thikara-sake-m.webp", link: "", alt: "Thikará Sake", active: true },
+  { id: "4-estacoes", name: "4 Estações", img: "assets/banners/4-estacoes.webp", imgMobile: "assets/banners/4-estacoes-m.webp", link: "", alt: "4 Estações", active: true },
+  { id: "pokas-ideia", name: "Pokas Ideia", img: "assets/banners/pokas-ideia.webp", imgMobile: "assets/banners/pokas-ideia-m.webp", link: "", alt: "Pokas Ideia", active: true },
+  { id: "ebano", name: "Ébano Instituto Cultural", img: "assets/banners/ebano.webp", imgMobile: "assets/banners/ebano-m.webp", link: "", alt: "Ébano Instituto Cultural", active: true },
+  { id: "coco-leve", name: "Coco Leve", img: "assets/banners/coco-leve.webp", imgMobile: "assets/banners/coco-leve-m.webp", link: "", alt: "Coco Leve", active: true },
+  { id: "aether-ia", name: "Aether IA", img: "assets/banners/aether-ia.webp", imgMobile: "assets/banners/aether-ia-m.webp", link: "", alt: "Aether IA", active: true },
+  { id: "nexus-digital", name: "Nexus Digital", img: "assets/banners/nexus-digital.webp", imgMobile: "assets/banners/nexus-digital-m.webp", link: "", alt: "Nexus Digital", active: true },
+  { id: "anuncie", name: "Anuncie aqui", img: "assets/banners/anuncie.webp", imgMobile: "assets/banners/anuncie-m.webp", link: "/midia-kit", alt: "Anuncie na Rio Carnaval & Turismo", active: true }
+];
 
 const BANNERS = {
   topo: {
