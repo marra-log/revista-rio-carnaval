@@ -19,7 +19,7 @@ const STRINGS = {
 
     "hero.new": "Edição especial Carnaval 2027",
     "hero.title": "A edição de 25 anos chega em janeiro",
-    "hero.lead": "Carnaval na Sapucaí, com Fabi Frota na capa e distribuição no Rio de Janeiro e em São Paulo. Enquanto ela não chega, folheie as edições da GO Business e da Sampa.",
+    "hero.lead": "Carnaval na Sapucaí, com Fabi Frota na capa e distribuição no Rio de Janeiro e em São Paulo. Enquanto ela não chega, folheie as edições da GO Business e da Sampa Carnaval e Turismo.",
     "hero.read": "Ler as edições",
     "hero.kit": "Ver o mídia kit",
     "hero.pdf": "Baixar PDF",
@@ -258,7 +258,7 @@ const STRINGS = {
 
     "hero.new": "Carnival 2027 special issue",
     "hero.title": "Our 25th anniversary issue is out in January",
-    "hero.lead": "Carnival at the Sambadrome, with Fabi Frota on the cover and distribution in Rio de Janeiro and São Paulo. Until then, flip through GO Business and Sampa.",
+    "hero.lead": "Carnival at the Sambadrome, with Fabi Frota on the cover and distribution in Rio de Janeiro and São Paulo. Until then, flip through GO Business and Sampa Carnival & Tourism.",
     "hero.read": "Read the issues",
     "hero.kit": "View the media kit",
     "hero.pdf": "Download PDF",

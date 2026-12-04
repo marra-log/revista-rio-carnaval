@@ -294,7 +294,7 @@ h3.sub { font-size: var(--s2); margin-top: 2.6rem; }
 .issue-actions { flex-wrap: wrap; gap: .4rem; }
 .shelf-head { grid-column: 1 / -1; font-size: var(--s2); margin: 1.2rem 0 -.4rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.18); }
 .shelf-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-@media (max-width: 520px) { .mag-tabs button { flex: 1 1 calc(50% - .5rem); padding: .6rem .8rem; } }
+@media (max-width: 520px) { .mag-tabs button { flex: 1 1 calc(50% - .5rem); padding: .55rem .65rem; font-size: .82rem; min-height: 58px; } }
 .issue-cover-static { box-shadow: 14px 18px 30px rgba(3,10,28,.45); border-radius: 3px; overflow: hidden; }
 .issue-soon { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(150px, 42%) 1fr; gap: 1.4rem; align-items: center; }
 .issue-soon .issue-info h3 { font-size: var(--s3); }

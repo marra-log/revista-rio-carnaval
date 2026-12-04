@@ -19,7 +19,7 @@ Site estático: não precisa de build. A Vercel publica direto a partir do GitHu
 | PDFs das edições | pasta `edicoes/` |
 
 ### Revistas e edições
-A hemeroteca tem uma aba por revista (`MAGAZINES` em `js/data.js`): Rio Carnaval & Turismo, GO Business Carnival e Sampa. Dentro de cada aba as edições aparecem da mais antiga para a mais recente (campo `date`, no formato `AAAA-MM`).
+A hemeroteca tem uma aba por revista (`MAGAZINES` em `js/data.js`): Rio Carnaval & Turismo, GO Business Carnival e Sampa Carnaval e Turismo. Dentro de cada aba as edições aparecem da mais antiga para a mais recente (campo `date`, no formato `AAAA-MM`).
 
 Cada edição é uma pasta em `edicoes/` com as páginas em imagem (`p001.jpg`, `p002.jpg`...) e a capa (`capa.jpg`). O flipbook lê essas imagens e o botão de download monta o PDF no próprio navegador, então o site não precisa guardar o PDF original, que costuma passar de 100 MB.
 

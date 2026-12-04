@@ -22,7 +22,7 @@ const CONFIG = {
 const MAGAZINES = [
   { id: "rio", name: "Rio Carnaval & Turismo", short: { pt: "Revista Rio", en: "Rio magazine" } },
   { id: "go", name: "GO Business Carnival", short: { pt: "GO Business", en: "GO Business" } },
-  { id: "sampa", name: "Sampa", short: { pt: "Sampa", en: "Sampa" } }
+  { id: "sampa", name: "Sampa Carnaval e Turismo", short: { pt: "Sampa Carnaval e Turismo", en: "Sampa Carnival & Tourism" } }
 ];
 
 /* ---------- EDIÇÕES ----------
@@ -85,7 +85,7 @@ const EDITIONS = [
     date: "2025-02",
     pages: 68, size: [970, 1300], pt: [581.1, 779.5],
     premium: false,
-    title: { pt: "Sampa 2025", en: "Sampa 2025" },
+    title: { pt: "Sampa Carnaval e Turismo 2025", en: "Sampa Carnival & Tourism 2025" },
     subtitle: { pt: "A rainha das rainhas", en: "The queen of queens" },
     coverName: "Simone Sampaio"
   },
@@ -96,7 +96,7 @@ const EDITIONS = [
     date: "2026-02",
     pages: 64, size: [970, 1301], pt: [581.1, 779.5],
     premium: false,
-    title: { pt: "Sampa 2026", en: "Sampa 2026" },
+    title: { pt: "Sampa Carnaval e Turismo 2026", en: "Sampa Carnival & Tourism 2026" },
     subtitle: { pt: "Edição de Carnaval", en: "Carnival issue" },
     coverName: "Fabi Frota"
   },
