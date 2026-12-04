@@ -424,8 +424,9 @@ const SUPPORTERS = [
   { name: "Pokas Ideia", logo: "assets/apoio/pokas-ideia.png?v=5", url: "" },
   { name: "Ébano Instituto Cultural", logo: "assets/apoio/ebano.png", url: "" },
   { name: "Coco Leve", logo: "assets/apoio/coco-leve.png", url: "" },
-  { name: "Aether IA", logo: "assets/apoio/aether-ia.png", url: "" },
-  { name: "Nexus Digital", logo: "assets/apoio/nexus-digital.png", url: "" }
+  { name: "Aether IA", logo: "assets/apoio/aether-ia.png", url: "https://aether-ia.vercel.app" },
+  { name: "Nexus Digital", logo: "assets/apoio/nexus-digital.png", url: "" },
+  { name: "IDT-CEMA", logo: "assets/apoio/idt-cema.png", url: "https://www.idtcema.com.br" }
 ];
 
 const PARTNER_SLOTS = [
@@ -500,8 +501,9 @@ const PARTNER_BANNERS = [
   { id: "pokas-ideia", name: "Pokas Ideia", img: "assets/banners/pokas-ideia.webp", imgMobile: "assets/banners/pokas-ideia-m.webp", link: "", alt: "Pokas Ideia", active: true },
   { id: "ebano", name: "Ébano Instituto Cultural", img: "assets/banners/ebano.webp", imgMobile: "assets/banners/ebano-m.webp", link: "", alt: "Ébano Instituto Cultural", active: true },
   { id: "coco-leve", name: "Coco Leve", img: "assets/banners/coco-leve.webp", imgMobile: "assets/banners/coco-leve-m.webp", link: "", alt: "Coco Leve", active: true },
-  { id: "aether-ia", name: "Aether IA", img: "assets/banners/aether-ia.webp", imgMobile: "assets/banners/aether-ia-m.webp", link: "", alt: "Aether IA", active: true },
+  { id: "aether-ia", name: "Aether IA", img: "assets/banners/aether-ia-preto.webp", imgMobile: "assets/banners/aether-ia-preto-m.webp", link: "https://aether-ia.vercel.app", alt: "Aether IA — quem desenvolveu este site", active: true },
   { id: "nexus-digital", name: "Nexus Digital", img: "assets/banners/nexus-digital.webp", imgMobile: "assets/banners/nexus-digital-m.webp", link: "", alt: "Nexus Digital", active: true },
+  { id: "idt-cema", name: "IDT-CEMA", img: "assets/banners/idt-cema.webp", imgMobile: "assets/banners/idt-cema-m.webp", link: "https://www.idtcema.com.br", alt: "IDT-CEMA — Instituto de Desenvolvimento, Turismo, Cultura, Esporte e Meio Ambiente", active: true },
   { id: "anuncie", name: "Anuncie aqui", img: "assets/banners/anuncie.webp", imgMobile: "assets/banners/anuncie-m.webp", link: "/midia-kit", alt: "Anuncie na Rio Carnaval & Turismo", active: true }
 ];
 
