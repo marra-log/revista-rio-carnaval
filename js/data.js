@@ -9,9 +9,9 @@
 
 const CONFIG = {
   // Troque pelos dados reais do cliente
-  whatsapp: "5521984782381",            // DDI + DDD + número, só dígitos
-  phone: "(21) 98478-2381",
-  email: "nexusdigitalcorp@gmail.com",
+  whatsapp: "5511971721501",            // DDI + DDD + número, só dígitos
+  phone: "(11) 97172-1501",
+  email: "comercial@revistariocarnaval.com.br",
   address: "Avenida Alfredo Balthazar da Silveira, 580, sala 281 B, Barra World Shopping, Recreio dos Bandeirantes, Rio de Janeiro/RJ, CEP 22790-710",
   instagram: "revistariocarnaval",
   formEndpoint: "",                     // URL que recebe newsletter/contato (ex.: Formspree). Vazio = salva só no aparelho
@@ -410,7 +410,8 @@ const SUPPORTERS = [
   { name: "Pokas Ideia", logo: "assets/apoio/pokas-ideia.png?v=5", url: "" },
   { name: "Ébano Instituto Cultural", logo: "assets/apoio/ebano.png", url: "" },
   { name: "Coco Leve", logo: "assets/apoio/coco-leve.png", url: "" },
-  { name: "Aether IA", logo: "assets/apoio/aether-ia.png", url: "" }
+  { name: "Aether IA", logo: "assets/apoio/aether-ia.png", url: "" },
+  { name: "Nexus Digital", logo: "assets/apoio/nexus-digital.png", url: "" }
 ];
 
 const PARTNER_SLOTS = [
