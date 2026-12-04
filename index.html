@@ -20,7 +20,7 @@
   <script>
     /* Limpa uma única vez o cache das versões antigas do app (evita CSS antigo com HTML novo) */
     (function () {
-      var V = "5";
+      var V = "6";
       try {
         if (localStorage.getItem("rc_cache_v") === V) return;
         localStorage.setItem("rc_cache_v", V);
@@ -32,7 +32,7 @@
     })();
   </script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
@@ -323,6 +323,11 @@
         <p class="form-msg" id="contactMsg" role="status"></p>
       </form>
     </div>
+    <section class="credits" id="creditos" aria-labelledby="creditsTitle">
+      <h2 id="creditsTitle" data-i18n="credits.title">Créditos das fotos</h2>
+      <p class="credits-lead"><span data-i18n="credits.lead">Fotos do acervo Rio Carnaval no Flickr, usadas com autorização e com os devidos créditos.</span> <a href="https://www.flickr.com/photos/197088715@N05/albums/" target="_blank" rel="noopener" data-i18n="credits.album">Ver álbuns no Flickr</a></p>
+      <ul class="credits-list" id="creditsList"></ul>
+    </section>
     <p class="legal">© <span id="year">2026</span> Rio Carnaval & Turismo. <span data-i18n="footer.rights">Todos os direitos reservados.</span> <img class="legal-rct" src="assets/logo/rct.jpg" alt="RCT" width="36" height="36" loading="lazy"></p>
   </footer>
 
@@ -365,13 +370,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=5"></script>
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/art.js?v=5"></script>
+  <script src="js/fotos.js?v=6"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/art.js?v=6"></script>
   <script src="vendor/page-flip.browser.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/flipbook.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/flipbook.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
   <!-- Vercel Web Analytics: ative em Project > Analytics no painel da Vercel -->
   <script defer src="/_vercel/insights/script.js"></script>
 </body>

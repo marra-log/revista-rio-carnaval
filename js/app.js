@@ -90,8 +90,20 @@ function chips(el, items, active, onPick) {
   $$(".chip", el).forEach(b => b.onclick = () => onPick(b.dataset.k));
 }
 
-/* foto real se houver; senão, a ilustração */
-function mediaHTML(item, alt = "") {
+/* ---------- fotos reais e créditos (js/fotos.js) ---------- */
+const photoOf = item => item && item.photo ? PHOTOS[item.photo] : null;
+function creditText(p) {
+  const who = p && p.by ? p.by : "Rio Carnaval";
+  return p && p.by ? `${t("photo.by")}: ${who} / Rio Carnaval (Flickr)` : `${t("photo.by")}: Rio Carnaval / Flickr`;
+}
+/* legenda de crédito: link para a página da foto no Flickr */
+function creditHTML(p, cls = "") {
+  return `<a class="credit ${cls}" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(creditText(p))}">${esc(creditText(p))}</a>`;
+}
+/* foto real; sem foto, a ilustração */
+function mediaHTML(item, alt = "", { eager = false } = {}) {
+  const p = photoOf(item);
+  if (p) return `<img src="${esc(p.thumb)}" width="${p.mw}" height="${p.mh}" style="object-position:${esc(p.pos)}" alt="${esc(alt)}" ${eager ? "" : 'loading="lazy" '}decoding="async">`;
   return item.img ? `<img src="${esc(item.img)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : ART.scene(item.art);
 }
 
@@ -102,7 +114,7 @@ function renderNews() {
   $("#newsList").innerHTML = list.map((a, i) => `
     <article class="story${i === 0 ? " story-lead" : ""}" style="--tone:${a.color}">
       <a href="#materia/${a.slug}" class="story-link">
-        <div class="story-art">${mediaHTML(a)}<span class="story-pill">${esc(tx(CATEGORIES[a.category]))}</span></div>
+        <div class="story-art">${mediaHTML(a, tx(a.title))}${photoOf(a) ? `<span class="credit credit-flat">${esc(creditText(photoOf(a)))}</span>` : ""}<span class="story-pill">${esc(tx(CATEGORIES[a.category]))}</span></div>
         <div class="story-text">
           <h3>${esc(tx(a.title))}</h3>
           <p class="story-sum">${esc(tx(a.summary))}</p>
@@ -118,7 +130,7 @@ function openArticle(slug) {
   const rating = store.get("ratings", {})[slug] || 0;
   openModal(`
     <article class="read" style="--tone:${a.color}">
-      <div class="read-art">${mediaHTML(a, tx(a.title))}</div>
+      <div class="read-art">${mediaHTML(a, tx(a.title), { eager: true })}${photoOf(a) ? creditHTML(photoOf(a)) : ""}</div>
       <header class="read-head">
         <p class="story-cat">${esc(tx(CATEGORIES[a.category]))}</p>
         <h2 id="modalTitle">${esc(tx(a.title))}</h2>
@@ -286,16 +298,18 @@ function renderGallery() {
     <button type="button" class="g-tile${i % 8 === 0 ? " g-big" : i % 8 === 5 ? " g-wide" : ""}" data-g="${i}">
       ${mediaHTML(g, tx(g.caption))}
       ${g.type === "video" ? `<span class="g-play"><svg><use href="#i-play"/></svg><span class="sr">${t("gallery.video")}</span></span>` : ""}
-      ${g.img ? "" : `<span class="g-tag">${t("gallery.illustration")}</span>`}
-      <span class="g-cap">${esc(tx(g.caption))}</span>
+      ${photoOf(g) || g.img ? "" : `<span class="g-tag">${t("gallery.illustration")}</span>`}
+      <span class="g-cap">${esc(tx(g.caption))}${photoOf(g) ? `<small class="g-credit">${esc(creditText(photoOf(g)))}</small>` : ""}</span>
     </button>`).join("");
   $$("[data-g]").forEach(b => b.onclick = () => {
     const g = GALLERY[+b.dataset.g];
     let media;
     if (g.type === "video" && g.youtube) media = `<div class="lb-video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(g.youtube)}?autoplay=1" title="${esc(tx(g.caption))}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+    else if (photoOf(g)) media = `<img class="lb-img" src="${esc(photoOf(g).img)}" width="${photoOf(g).w}" height="${photoOf(g).h}" alt="${esc(tx(g.caption))}">`;
     else if (g.img) media = `<img class="lb-img" src="${esc(g.img)}" alt="${esc(tx(g.caption))}">`;
     else media = `<div class="lb-art">${ART.scene(g.art)}</div>`;
-    openModal(`${media}<p class="lb-cap" id="modalTitle">${esc(tx(g.caption))}${g.img ? "" : ` <span class="muted-light">(${t("gallery.illustration").toLowerCase()})</span>`}</p>`, "modal-lightbox");
+    const gp = photoOf(g);
+    openModal(`${media}<p class="lb-cap" id="modalTitle">${esc(tx(g.caption))}${gp || g.img ? "" : ` <span class="muted-light">(${t("gallery.illustration").toLowerCase()})</span>`}${gp ? `<span class="lb-credit">${creditHTML(gp, "credit-lb")}</span>` : ""}</p>`, "modal-lightbox");
   });
 }
 
@@ -368,8 +382,19 @@ function renderPoll() {
   const r = $("#pollReset"); if (r) r.onclick = () => { const all = store.get("poll", {}); delete all[POLL.id]; store.set("poll", all); renderPoll(); };
 }
 
+/* ---------- CRÉDITOS DAS FOTOS (rodapé) ---------- */
+function renderCredits() {
+  const rows = [];
+  GALLERY.forEach(g => { const p = photoOf(g); if (p) rows.push([t("credits.in.gallery"), tx(g.caption), p]); });
+  ARTICLES.forEach(a => { const p = photoOf(a); if (p) rows.push([t("credits.in.news"), tx(a.title), p]); });
+  INSTA_PHOTOS.forEach(k => rows.push([t("credits.in.insta"), "", PHOTOS[k]]));
+  Object.values(BANNERS).forEach(b => { const p = photoOf(b); if (p) rows.push([t("credits.in.banner"), tx(b.title), p]); });
+  $("#creditsList").innerHTML = rows.map(([where, what, p]) =>
+    `<li><span class="cr-where">${esc(where)}${what ? `: ${esc(what)}` : ""}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(creditText(p))}</a></li>`).join("");
+}
+
 function renderInsta() {
-  $("#instaGrid").innerHTML = ["sambodromo", "plumas", "bloco", "bateria", "arpoador", "mascara"].map(n => `<span class="insta-tile">${ART.scene(n)}</span>`).join("");
+  $("#instaGrid").innerHTML = INSTA_PHOTOS.map(k => { const p = PHOTOS[k]; return `<a class="insta-tile" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(creditText(p))}"><img src="${esc(p.thumb)}" width="${p.mw}" height="${p.mh}" style="object-position:${esc(p.pos)}" alt="${esc(creditText(p))}" loading="lazy" decoding="async"><span class="credit credit-flat credit-mini">${esc(p.by || "Rio Carnaval")}</span></a>`; }).join("");
   const url = `https://www.instagram.com/${CONFIG.instagram}`;
   $("#instaLink").href = url; $("#footInsta").href = url;
 }
@@ -473,7 +498,7 @@ function renderBanners() {
     }
     el.innerHTML = `<span class="adslot-label">${t("ad.label")}</span>
       <a class="banner banner-${slot}" href="#anuncie">
-        <span class="banner-art">${ART.scene(b.art)}</span>
+        <span class="banner-art">${photoOf(b) ? mediaHTML(b) + `<span class="credit credit-flat">${esc(creditText(photoOf(b)))}</span>` : ART.scene(b.art)}</span>
         <span class="banner-text"><b>${esc(tx(b.title))}</b><span>${esc(tx(b.text))}</span></span>
         <span class="btn btn-small ${slot === "meio" ? "btn-sub" : "btn-primary"}">${esc(tx(b.cta))}</span>
       </a>`;
@@ -566,7 +591,7 @@ function renderAll() {
   applyStrings();
   renderHero(); renderNews(); renderAgenda(); renderArchive(true); renderGallery();
   renderRoutes(); renderMapFilters(); drawMarkers(); renderTips();
-  renderPoll(); renderInsta(); renderPlans(); renderShop(); renderAds(); renderBanners();
+  renderPoll(); renderInsta(); renderCredits(); renderPlans(); renderShop(); renderAds(); renderBanners();
   $("#footWhats").href = whatsLink(); $("#whatsFloat").href = whatsLink();
   $("#footMail").href = "mailto:" + CONFIG.email; $("#footMail").textContent = CONFIG.email;
   $("#footPhone").textContent = CONFIG.phone; $("#footAddress").textContent = CONFIG.address;

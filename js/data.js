@@ -117,7 +117,7 @@ const ARTICLES = [
   {
     slug: "primeira-vez-na-sapucai",
     art: "sambodromo",               // ilustração usada enquanto não houver foto
-    img: "assets/fotos/guia-da-sapucai.jpg",                  // foto da matéria, ex.: "assets/fotos/primeira-vez-na-sapucai.jpg"
+    photo: "a-arquibancada",
     category: "desfiles",
     date: "2026-11-20",
     author: "Redação",
@@ -145,7 +145,7 @@ const ARTICLES = [
   {
     slug: "enredo-samba-enredo",
     art: "bandeira",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/enredo-samba-enredo.jpg"
+    photo: "a-comissao",
     category: "desfiles",
     date: "2026-11-14",
     author: "Redação",
@@ -172,7 +172,7 @@ const ARTICLES = [
   {
     slug: "blocos-sem-perrengue",
     art: "bloco",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/blocos-sem-perrengue.jpg"
+    photo: "a-rua",
     category: "blocos",
     date: "2026-11-08",
     author: "Redação",
@@ -199,7 +199,7 @@ const ARTICLES = [
   {
     slug: "ensaios-tecnicos",
     art: "bateria",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/ensaios-tecnicos.jpg"
+    photo: "a-bateria",
     category: "bastidores",
     date: "2026-11-02",
     author: "Redação",
@@ -224,7 +224,7 @@ const ARTICLES = [
   {
     slug: "pos-carnaval-roteiros",
     art: "rio",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/pos-carnaval-roteiros.jpg"
+    photo: "a-avenida",
     category: "turismo",
     date: "2026-10-28",
     author: "Redação",
@@ -251,7 +251,7 @@ const ARTICLES = [
   {
     slug: "coluna-barracao",
     art: "barracao",               // ilustração usada enquanto não houver foto
-    img: "",                  // foto da matéria, ex.: "assets/fotos/coluna-barracao.jpg"
+    photo: "a-alegoria",
     category: "colunas",
     date: "2026-10-20",
     author: "Coluna da Redação",
@@ -305,17 +305,18 @@ const EVENT_TYPES = {
 };
 
 /* ---------- GALERIA ----------
-   img: caminho da foto (ex.: "assets/galeria/foto1.jpg")
+   photo: chave da foto em js/fotos.js (com crédito do Flickr)
+   img: caminho de uma foto avulsa (ex.: "assets/galeria/foto1.jpg"), sem crédito automático
    youtube: id do vídeo (ex.: "dQw4w9WgXcQ") para itens de vídeo */
 const GALLERY = [
-  { type: "photo", img: "", art: "mascara", caption: { pt: "Comissão de frente na concentração", en: "Front commission before the parade" } },
-  { type: "photo", img: "", art: "plumas", caption: { pt: "Detalhe de fantasia", en: "Costume detail" } },
-  { type: "video", youtube: "", art: "bateria", caption: { pt: "Bateria no ensaio técnico", en: "Drum section at rehearsal" } },
-  { type: "photo", img: "", art: "bloco", caption: { pt: "Bloco no Centro", en: "Street party downtown" } },
-  { type: "photo", img: "", art: "barracao", caption: { pt: "Carro alegórico no barracão", en: "Float in the workshop" } },
-  { type: "photo", img: "", art: "bandeira", caption: { pt: "Porta-bandeira", en: "Flag-bearer" } },
-  { type: "video", youtube: "", art: "sambodromo", caption: { pt: "Noite de desfile na Sapucaí", en: "Parade night at the Sambadrome" } },
-  { type: "photo", img: "", art: "arpoador", caption: { pt: "Pôr do sol no Arpoador", en: "Sunset at Arpoador" } }
+  { type: "photo", photo: "g-comissao", caption: { pt: "Comissão de frente na Sapucaí", en: "Front commission on the Sambadrome avenue" } },
+  { type: "photo", photo: "g-fantasia", caption: { pt: "Detalhe de fantasia", en: "Costume detail" } },
+  { type: "video", youtube: "", photo: "g-bateria", caption: { pt: "Bateria na Sapucaí", en: "Drum section at the Sambadrome" } },
+  { type: "photo", photo: "g-samba-rua", caption: { pt: "Samba na rua, no Dia Nacional do Samba", en: "Samba in the street on National Samba Day" } },
+  { type: "photo", photo: "g-alegorico", caption: { pt: "Carro alegórico na Sapucaí", en: "Float on the Sambadrome avenue" } },
+  { type: "photo", photo: "g-porta-bandeira", caption: { pt: "Porta-bandeira", en: "Flag-bearer" } },
+  { type: "video", youtube: "", photo: "g-noite-sapucai", caption: { pt: "Noite de desfile na Sapucaí", en: "Parade night at the Sambadrome" } },
+  { type: "photo", photo: "g-entardecer", caption: { pt: "Destaque na Marquês de Sapucaí", en: "Standout dancer on the Marquês de Sapucaí" } }
 ];
 
 /* ---------- TURISMO ---------- */
@@ -461,17 +462,20 @@ const PRODUCTS = [
    Quando um anunciante fechar, preencha img (computador, 1200x300)
    e imgMobile (celular, 640x320) e o link. Vazio = mostra o anúncio
    da própria revista ("anuncie aqui"). */
+/* Fotos do bloco "No Instagram" (chaves de js/fotos.js) */
+const INSTA_PHOTOS = ["i-bandeira", "i-passista", "i-comissao", "i-diabos", "i-rainha", "i-roda"];
+
 const BANNERS = {
   topo: {
     img: "", imgMobile: "", link: "", alt: "",
-    art: "rio",
+    art: "rio", photo: "i-carro-iluminado",
     title: { pt: "Seu anúncio para quem vem ao Rio no Carnaval", en: "Your ad in front of Carnival visitors to Rio" },
     text: { pt: "Banner no site e na revista digital, para leitores do Brasil e do exterior.", en: "Banner on the website and in the digital issue, for readers in Brazil and abroad." },
     cta: { pt: "Anunciar", en: "Advertise" }
   },
   meio: {
     img: "", imgMobile: "", link: "", alt: "",
-    art: "sambodromo",
+    art: "sambodromo", photo: "b-portao",
     title: { pt: "Patrocine a cobertura do Carnaval 2027", en: "Sponsor our Carnival 2027 coverage" },
     text: { pt: "Sua marca nas noites de desfile, na agenda e na newsletter.", en: "Your brand on parade nights, in the calendar and in the newsletter." },
     cta: { pt: "Ver formatos", en: "See formats" }

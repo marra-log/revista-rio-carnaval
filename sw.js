@@ -1,10 +1,10 @@
 /* Service worker: leitura offline (PWA)
    - Página, CSS e JS: sempre da rede (versão mais nova); o cache só é usado sem internet.
    - Imagens, fontes, bibliotecas e páginas das revistas: cache primeiro (não mudam). */
-const VERSION = "rc-v5";
+const VERSION = "rc-v6";
 const SHELL = [
   "./", "index.html", "css/style.css",
-  "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/app.js",
+  "js/fotos.js", "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/app.js",
   "vendor/page-flip.browser.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
   "assets/fonts/unbounded-latin-500-normal.woff2", "assets/fonts/unbounded-latin-700-normal.woff2", "assets/fonts/unbounded-latin-800-normal.woff2",
   "assets/fonts/instrument-sans-latin-400-normal.woff2", "assets/fonts/instrument-sans-latin-600-normal.woff2",
