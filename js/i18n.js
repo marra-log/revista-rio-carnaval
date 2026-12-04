@@ -177,6 +177,7 @@ const STRINGS = {
     "footer.fontDown": "Diminuir texto",
     "footer.contrast": "Alto contraste",
     "footer.rights": "Todos os direitos reservados.",
+    "footer.dev": "Desenvolvido por Aether IA",
 
     "reader.prev": "Página anterior",
     "reader.next": "Próxima página",
@@ -415,6 +416,7 @@ const STRINGS = {
     "footer.fontDown": "Smaller text",
     "footer.contrast": "High contrast",
     "footer.rights": "All rights reserved.",
+    "footer.dev": "Developed by Aether IA",
 
     "reader.prev": "Previous page",
     "reader.next": "Next page",

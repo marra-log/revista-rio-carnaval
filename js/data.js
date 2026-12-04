@@ -409,7 +409,8 @@ const SUPPORTERS = [
   { name: "4 Estações", logo: "assets/apoio/4-estacoes.png", url: "" },
   { name: "Pokas Ideia", logo: "assets/apoio/pokas-ideia.png?v=5", url: "" },
   { name: "Ébano Instituto Cultural", logo: "assets/apoio/ebano.png", url: "" },
-  { name: "Coco Leve", logo: "assets/apoio/coco-leve.png", url: "" }
+  { name: "Coco Leve", logo: "assets/apoio/coco-leve.png", url: "" },
+  { name: "Aether IA", logo: "assets/apoio/aether-ia.png", url: "" }
 ];
 
 const PARTNER_SLOTS = [
