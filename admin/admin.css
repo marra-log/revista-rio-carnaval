@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{--azul:#0D285C;--azul2:#1A3F7E;--verm:#E3141B;--ouro:#E9B526;--papel:#F5F7FB;--linha:#D8DEE9;--cinza:#55607A;--tinta:#0A1A38}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--papel);color:var(--tinta)}
