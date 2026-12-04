@@ -498,7 +498,7 @@ const PARTNER_BANNERS = [
   { id: "kawaii-vodka", name: "Kawaii Vodka", img: "assets/banners/kawaii-vodka.webp", imgMobile: "assets/banners/kawaii-vodka-m.webp", link: "", alt: "Kawaii Vodka", active: true },
   { id: "thikara-sake", name: "Thikará Sake", img: "assets/banners/thikara-sake.webp", imgMobile: "assets/banners/thikara-sake-m.webp", link: "", alt: "Thikará Sake", active: true },
   { id: "4-estacoes", name: "4 Estações", img: "assets/banners/4-estacoes.webp", imgMobile: "assets/banners/4-estacoes-m.webp", link: "", alt: "4 Estações", active: true },
-  { id: "pokas-ideia", name: "Pokas Ideia", img: "assets/banners/pokas-ideia.webp", imgMobile: "assets/banners/pokas-ideia-m.webp", link: "", alt: "Pokas Ideia", active: true },
+  { id: "pokas-ideia", name: "Pokas Ideia", img: "assets/banners/pokas-ideia.webp?v=2", imgMobile: "assets/banners/pokas-ideia-m.webp?v=2", link: "https://www.pokasideia.com.br", alt: "Pokas Ideia — Visão rara, streetwear premium", active: true },
   { id: "ebano", name: "Ébano Instituto Cultural", img: "assets/banners/ebano.webp", imgMobile: "assets/banners/ebano-m.webp", link: "", alt: "Ébano Instituto Cultural", active: true },
   { id: "coco-leve", name: "Coco Leve", img: "assets/banners/coco-leve.webp", imgMobile: "assets/banners/coco-leve-m.webp", link: "", alt: "Coco Leve", active: true },
   { id: "aether-ia", name: "Aether IA", img: "assets/banners/aether-ia-preto.webp", imgMobile: "assets/banners/aether-ia-preto-m.webp", link: "https://aether-ia.vercel.app", alt: "Aether IA — quem desenvolveu este site", active: true },
