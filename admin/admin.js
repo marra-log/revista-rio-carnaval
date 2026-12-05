@@ -61,9 +61,59 @@ const slugName = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLower
 function pickFile(accept) {
   return new Promise(res => { const i = $("#filePick"); i.value = ""; i.accept = accept || ""; i.onchange = () => res(i.files[0] || null); i.click(); });
 }
+/* Fotos do celular: aceita qualquer imagem da galeria (HEIC, sem extensão, muito grande)
+   e converte no próprio navegador para JPG/WebP antes de enviar. */
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf", "video/mp4": "mp4" };
+const guessType = f => {
+  if (f.type && f.type !== "application/octet-stream") return f.type.toLowerCase();
+  const m = /\.([a-z0-9]+)$/i.exec(f.name || ""); const e = m ? m[1].toLowerCase() : "";
+  return { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", pdf: "application/pdf", mp4: "video/mp4" }[e] || "";
+};
+const withExt = (name, type) => {
+  const base = (name || "foto").replace(/\.[a-z0-9]{2,5}$/i, "") || "foto";
+  return `${base}.${EXT[type] || "bin"}`;
+};
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("decode")); };
+    img.src = url;
+  });
+}
+async function toWebImage(file, type) {
+  const MAXPX = 2560;
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { src = await loadImage(file); }
+  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+  const k = Math.min(1, MAXPX / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  const ctx = c.getContext("2d");
+  const keepAlpha = type === "image/png" || type === "image/webp";
+  if (!keepAlpha) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); }
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  const outType = keepAlpha ? "image/webp" : "image/jpeg";
+  const blob = await new Promise(r => c.toBlob(r, outType, 0.86));
+  if (!blob) throw new Error("decode");
+  return new File([blob], withExt(file.name, outType), { type: outType });
+}
+async function prepareFile(file) {
+  const type = guessType(file);
+  const isImg = type.startsWith("image/");
+  if (isImg) {
+    const web = /^image\/(jpeg|png|webp|gif)$/.test(type);
+    // Imagem comum e leve: envia como está (só garante a extensão certa).
+    if (web && (type === "image/gif" || file.size <= 6 * MB)) return new File([file], withExt(file.name, type), { type });
+    // HEIC/HEIF, formato desconhecido ou foto pesada: converte no navegador.
+    try { return await toWebImage(file, type); }
+    catch { throw new Error("Não consegui ler essa foto. Se for do iPhone (HEIC), abra a foto, toque em compartilhar e salve uma cópia em JPG — ou mude em Ajustes > Câmera > Formatos para \"Mais compatível\"."); }
+  }
+  if (type === "application/pdf" || type === "video/mp4") return new File([file], withExt(file.name, type), { type });
+  throw new Error("Tipo não permitido. Use foto (JPG, PNG, WebP, GIF, HEIC), PDF ou MP4.");
+}
 async function uploadFile(file, folder, onProgress) {
-  const isImg = /^image\/(jpeg|png|webp|gif)$/.test(file.type), isPdf = file.type === "application/pdf", isVid = file.type === "video/mp4";
-  if (!isImg && !isPdf && !isVid) throw new Error("Tipo não permitido. Use JPG, PNG, WebP, GIF, PDF ou MP4.");
+  file = await prepareFile(file);
+  const isImg = /^image\//.test(file.type), isPdf = file.type === "application/pdf";
   const max = isImg ? 15 * MB : isPdf ? 500 * MB : 300 * MB;
   if (file.size > max) throw new Error(`Arquivo grande demais (máx. ${max / MB} MB).`);
   const r = await window.BlobClient.upload(`${folder}/${slugName(file.name)}`, file, {
@@ -83,7 +133,7 @@ function fileField(obj, key, lab) {
   const upd = () => { const u = obj[key] || ""; const img = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u); prev.hidden = !img; if (img) prev.src = absUrl(u); open.hidden = !u; open.href = absUrl(u); };
   const isPdfKey = /pdf/i.test(key);
   const btn = h("button", { type: "button", class: "btn btn-sm btn-dark", text: "Enviar arquivo", onclick: async () => {
-    const f = await pickFile(isPdfKey ? "application/pdf" : key === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp,image/gif,application/pdf");
+    const f = await pickFile(isPdfKey ? "application/pdf" : key === "video" ? "video/mp4" : "image/*,application/pdf");
     if (!f) return;
     btn.disabled = true; bar.hidden = false;
     try { const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => bar.firstChild.style.width = p + "%"); obj[key] = u; inp.value = u; setDirty(); upd(); toast("Arquivo enviado. Clique em Salvar."); }
@@ -218,7 +268,7 @@ const fmtSize = b => b > MB ? (b / MB).toFixed(1) + " MB" : Math.ceil(b / 1024) 
 async function filesView(acts, ed) {
   const bar = h("div", { class: "progress", hidden: true }, h("i"));
   const up = h("button", { type: "button", class: "btn", text: "Enviar arquivo", onclick: async () => {
-    const f = await pickFile("image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4"); if (!f) return;
+    const f = await pickFile("image/*,application/pdf,video/mp4"); if (!f) return;
     up.disabled = true; bar.hidden = false;
     try { await uploadFile(f, "arquivos", p => bar.firstChild.style.width = p + "%"); toast("Arquivo enviado."); await load(); } catch (e) { toast(e.message); }
     up.disabled = false; bar.hidden = true;
