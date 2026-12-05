@@ -81,36 +81,63 @@ function loadImage(file) {
     img.src = url;
   });
 }
+async function decodeImage(file) {
+  // 1) decodifica com a orientação da câmera; 2) se a foto for enorme, já decodifica reduzida; 3) <img>
+  try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch {}
+  try { return await createImageBitmap(file, { imageOrientation: "from-image", resizeWidth: 2000, resizeQuality: "high" }); } catch {}
+  return await loadImage(file);
+}
 async function toWebImage(file, type) {
   const MAXPX = 2000;
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { src = await loadImage(file); }
+  const src = await decodeImage(file);
   const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+  if (!w0 || !h0) throw new Error("decode");
   const k = Math.min(1, MAXPX / Math.max(w0, h0));
   const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
   const ctx = c.getContext("2d");
   const keepAlpha = type === "image/png" || type === "image/webp";
   if (!keepAlpha) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); }
   ctx.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
   const outType = keepAlpha ? "image/webp" : "image/jpeg";
-  const blob = await new Promise(r => c.toBlob(r, outType, 0.86));
+  const blob = await new Promise(r => c.toBlob(r, outType, 0.85));
   if (!blob) throw new Error("decode");
   return new File([blob], withExt(file.name, outType), { type: outType });
 }
+let heicLib;
+function loadHeicLib() {
+  return heicLib ||= new Promise((res, rej) => {
+    if (window.heic2any) return res();
+    const s = document.createElement("script"); s.src = "/vendor/heic2any.min.js?v=1";
+    s.onload = res; s.onerror = () => { heicLib = null; rej(new Error("lib")); }; document.head.append(s);
+  });
+}
 async function prepareFile(file) {
   const type = guessType(file);
-  const isImg = type.startsWith("image/");
-  if (isImg) {
-    const web = /^image\/(jpeg|png|webp|gif)$/.test(type);
+  const web = /^image\/(jpeg|png|webp|gif)$/.test(type);
+  if (type.startsWith("image/") || !type) {
     // Imagem comum e leve: envia como está (só garante a extensão certa).
     if (web && (type === "image/gif" ? file.size <= 4 * MB : file.size <= 1.5 * MB)) return new File([file], withExt(file.name, type), { type });
-    // HEIC/HEIF, formato desconhecido ou foto pesada: converte no navegador.
-    try { return await toWebImage(file, type); }
-    catch { throw new Error("Não consegui ler essa foto. Se for do iPhone (HEIC), abra a foto, toque em compartilhar e salve uma cópia em JPG — ou mude em Ajustes > Câmera > Formatos para \"Mais compatível\"."); }
+    // Foto pesada: reduz no navegador.
+    try { return await toWebImage(file, type || "image/jpeg"); } catch {}
+    // HEIC/HEIF (iPhone, Samsung "alta eficiência"): converte com a biblioteca.
+    if (!web) {
+      try {
+        toast("Convertendo a foto (HEIC)...");
+        await loadHeicLib();
+        const out = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
+        const jf = new File([Array.isArray(out) ? out[0] : out], withExt(file.name, "image/jpeg"), { type: "image/jpeg" });
+        try { return await toWebImage(jf, "image/jpeg"); } catch { return jf; }
+      } catch {}
+    }
+    // Último recurso: manda o original, se for um formato que o site aceita.
+    if (web && file.size <= 15 * MB) return new File([file], withExt(file.name, type), { type });
+    throw new Error(`Não consegui ler essa foto (${type || "formato desconhecido"}, ${(file.size / MB).toFixed(1)} MB). Tente outra foto ou tire um print dela e envie o print.`);
   }
   if (type === "application/pdf" || type === "video/mp4") return new File([file], withExt(file.name, type), { type });
   throw new Error("Tipo não permitido. Use foto (JPG, PNG, WebP, GIF, HEIC), PDF ou MP4.");
 }
+
 /* Foto: envia pelo próprio site (/api/admin/foto), com progresso e tempo-limite. */
 function sendImage(file, folder, onProgress) {
   return new Promise((res, rej) => {
