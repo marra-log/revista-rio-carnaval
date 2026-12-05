@@ -16,7 +16,10 @@ function applyContent(data) {
   for (const [k, v] of Object.entries(data)) {
     const get = CONTENT_SECTIONS[k]; if (!get || v == null) continue;
     const target = get();
-    if (Array.isArray(target) && Array.isArray(v)) target.splice(0, target.length, ...v);
+    if (Array.isArray(target) && Array.isArray(v)) {
+      if (k === "ARTICLES" || k === "EVENTS") v.forEach(it => { if (it && typeof it === "object" && "date" in it) it.date = normDate(it.date) || it.date || ""; });
+      target.splice(0, target.length, ...v);
+    }
     else if (target && typeof target === "object" && !Array.isArray(target) && typeof v === "object" && !Array.isArray(v)) {
       Object.keys(target).forEach(x => delete target[x]); Object.assign(target, v);
     }

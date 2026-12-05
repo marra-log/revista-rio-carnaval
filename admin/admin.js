@@ -271,6 +271,11 @@ function field(obj, key, lab = label(key)) {
   if (key === "photo") return photoField(obj, key, "Foto");
   if (key === "img" && obj && "photo" in obj) return null;
   if (key === "fotos") return fotosField(obj, key, "Mais fotos");
+  if (key === "date" && (cur === "ARTICLES" || cur === "EVENTS")) {
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : (() => { const m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(String(v || "").trim()); return m ? `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; })();
+    if (iso && iso !== v) obj[key] = iso;
+    return h("label", {}, "Data", h("input", { type: "date", value: iso, oninput: e => { obj[key] = e.target.value; setDirty(); } }));
+  }
   if ((typeof v === "string" || v == null) && (FILE_KEY.test(key) || FILE_VAL.test(v || ""))) return fileField(obj, key, lab);
   if (isI18n(v)) {
     if (!("pt" in v)) v.pt = blank(v.en); if (!("en" in v)) v.en = blank(v.pt);

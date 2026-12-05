@@ -186,10 +186,10 @@ function icsFor(ev) {
 
 function renderAgenda() {
   chips($("#agendaFilters"), [["all", t("agenda.all")], ...Object.keys(EVENT_TYPES).map(k => [k, tx(EVENT_TYPES[k])])], state.agendaType, k => { state.agendaType = k; renderAgenda(); });
-  const list = EVENTS.filter(e => state.agendaType === "all" || e.type === state.agendaType).sort((a, b) => a.date.localeCompare(b.date));
+  const list = EVENTS.filter(e => state.agendaType === "all" || e.type === state.agendaType).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   if (!list.length) { $("#agendaList").innerHTML = `<li class="empty">${t("agenda.empty")}</li>`; return; }
   $("#agendaList").innerHTML = list.map((ev, i) => {
-    const d = new Date(ev.date + "T12:00:00");
+    const d = new Date((normDate(ev.date) || "2000-01-01") + "T12:00:00");
     return `<li class="ev ev-${ev.type}">
       <time class="ev-date" datetime="${ev.date}T${ev.time}">
         <b>${d.getDate()}</b><span>${new Intl.DateTimeFormat(locale(), { month: "short" }).format(d).replace(".", "")}</span>
@@ -275,7 +275,7 @@ function filterArchive() {
   const list = shelfEditions().filter(e => {
     const hay = [tx(e.title), tx(e.subtitle), e.year, e.coverName || "", MAGAZINES.find(m => m.id === e.mag).name].join(" ").toLowerCase();
     return (state.archMag === "all" || e.mag === state.archMag) && (!q || hay.includes(q)) && (!y || String(e.year) === y);
-  }).sort((a, b) => a.date.localeCompare(b.date));   // ordem crescente: da mais antiga para a mais nova
+  }).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));   // ordem crescente: da mais antiga para a mais nova
   if (!list.length) {
     $("#archList").innerHTML = `<div class="empty"><p>${t("arch.empty")}</p><button class="btn btn-ghost-light" type="button" id="archClear">${t("arch.clear")}</button></div>`;
     $("#archClear").onclick = () => { $("#archForm").reset(); filterArchive(); };

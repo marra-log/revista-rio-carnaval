@@ -502,5 +502,19 @@ function tx(obj) { if (obj == null) return ""; if (typeof obj === "string") retu
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function locale() { return LANG === "pt" ? "pt-BR" : "en-US"; }
 function money(v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v); }
-function fmtDate(iso, opts) { return new Intl.DateTimeFormat(locale(), opts || { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso + "T12:00:00")); }
+/* Aceita "2026-12-05", "05/12/2026", "05/12/26" e "5-12-2026"; devolve "AAAA-MM-DD" ou "" se não der. */
+function normDate(v) {
+  const s = String(v == null ? "" : v).trim(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(s))) {
+    const y = m[3].length === 2 ? "20" + m[3] : m[3];
+    return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  return "";
+}
+function fmtDate(iso, opts) {
+  const d = new Date((normDate(iso) || "x") + "T12:00:00");
+  if (isNaN(d)) return String(iso || "");
+  return new Intl.DateTimeFormat(locale(), opts || { day: "numeric", month: "long", year: "numeric" }).format(d);
+}
 function whatsLink(text) { return "https://wa.me/" + CONFIG.whatsapp + (text ? "?text=" + encodeURIComponent(text) : ""); }
