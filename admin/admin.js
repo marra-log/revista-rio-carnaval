@@ -146,10 +146,29 @@ function fileField(obj, key, lab) {
 }
 function photoField(obj, key, lab) {
   const P = SERVER.PHOTOS || {};
-  const sel = h("select", { onchange: e => { obj[key] = e.target.value; setDirty(); prev.src = P[e.target.value] ? absUrl(P[e.target.value].thumb) : ""; prev.hidden = !P[e.target.value]; } },
-    h("option", { value: "", text: "(nenhuma)" }), Object.entries(P).map(([k, p]) => h("option", { value: k, selected: obj[key] === k, text: `${k} · ${p.by || ""} · ${p.album || ""}` })));
-  const prev = h("img", { class: "prev", alt: "", hidden: !P[obj[key]], src: P[obj[key]] ? absUrl(P[obj[key]].thumb) : null });
-  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), sel, prev);
+  const prev = h("img", { class: "prev", alt: "" });
+  const show = () => {
+    const u = obj[key] && P[obj[key]] ? absUrl(P[obj[key]].thumb) : obj.img ? absUrl(obj.img) : "";
+    prev.hidden = !u; if (u) prev.src = u;
+    info.textContent = obj[key] ? "Usando foto do acervo." : obj.img ? "Usando foto enviada." : "Sem foto (aparece a ilustração).";
+  };
+  const info = h("p", { class: "hint" });
+  const sel = h("select", { onchange: e => { obj[key] = e.target.value; setDirty(); show(); } },
+    h("option", { value: "", text: "(nenhuma do acervo)" }), Object.entries(P).map(([k, p]) => h("option", { value: k, selected: obj[key] === k, text: `${k} · ${p.by || ""} · ${p.album || ""}` })));
+  const bar = h("div", { class: "progress", hidden: true }, h("i"));
+  const up = h("button", { type: "button", class: "btn btn-sm btn-dark", text: "Enviar foto do celular / computador", onclick: async () => {
+    const f = await pickFile("image/*"); if (!f) return;
+    up.disabled = true; bar.hidden = false;
+    try {
+      const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => bar.firstChild.style.width = p + "%");
+      obj.img = u; obj[key] = ""; sel.value = ""; setDirty(); show(); toast("Foto enviada. Clique em Salvar.");
+    } catch (e) { toast(e.message); }
+    up.disabled = false; bar.hidden = true;
+  } });
+  const rm = h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Tirar foto", onclick: () => { obj[key] = ""; obj.img = ""; sel.value = ""; setDirty(); show(); } });
+  show();
+  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "tools" }, up, rm), bar, prev, info,
+    h("details", {}, h("summary", { text: "ou escolher do acervo de fotos" }), sel));
 }
 function primField(obj, key, lab) {
   const v = obj[key];
@@ -166,7 +185,8 @@ function linesField(obj, key, lab) {
 }
 function field(obj, key, lab = label(key)) {
   const v = obj[key];
-  if (key === "photo") return photoField(obj, key, lab);
+  if (key === "photo") return photoField(obj, key, "Foto");
+  if (key === "img" && obj && "photo" in obj) return null;
   if ((typeof v === "string" || v == null) && (FILE_KEY.test(key) || FILE_VAL.test(v || ""))) return fileField(obj, key, lab);
   if (isI18n(v)) {
     if (!("pt" in v)) v.pt = blank(v.en); if (!("en" in v)) v.en = blank(v.pt);
