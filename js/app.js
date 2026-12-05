@@ -449,6 +449,7 @@ function renderPoll() {
 
 /* ---------- CRÉDITOS DAS FOTOS (rodapé) ---------- */
 function renderCredits() {
+  if (!$("#creditsList")) return;
   const rows = [];
   GALLERY.forEach(g => { const p = photoOf(g); if (p) rows.push([t("credits.in.gallery"), tx(g.caption), p]); });
   ARTICLES.forEach(a => { const p = photoOf(a); if (p) rows.push([t("credits.in.news"), tx(a.title), p]); });
