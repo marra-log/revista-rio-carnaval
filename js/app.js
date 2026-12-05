@@ -139,6 +139,7 @@ function openArticle(slug) {
         <p class="story-meta">${t("article.by")} ${esc(a.author)}, ${fmtDate(a.date)}</p>
       </header>
       <div class="read-body">${tx(a.body).map(p => `<p>${esc(p)}</p>`).join("")}</div>
+      ${Array.isArray(a.fotos) && a.fotos.filter(Boolean).length ? `<div class="read-fotos">${a.fotos.filter(Boolean).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener" class="read-foto"><img src="${esc(u)}" alt="${esc(tx(a.title))} — foto ${i + 1}" loading="lazy" decoding="async"></a>`).join("")}</div>` : ""}
       <div class="read-actions">
         <button class="btn btn-ghost-dark" type="button" id="artShare"><svg class="ic"><use href="#i-share"/></svg>${t("article.share")}</button>
       </div>

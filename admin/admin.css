@@ -65,3 +65,8 @@ input[type=checkbox]{width:auto}
 .dirty{color:var(--verm);font-weight:700;font-size:.85rem;align-self:center}
 .progress{height:6px;background:var(--linha);border-radius:3px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--verm);width:0}
+
+.fotos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5rem; margin: .4rem 0; }
+.fotos-it { border: 1px solid #ddd; border-radius: 10px; padding: .3rem; background: #fff; }
+.fotos-it img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px; display: block; }
+.fotos-it .tools { margin-top: .3rem; display: flex; gap: .3rem; justify-content: space-between; }

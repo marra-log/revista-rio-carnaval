@@ -694,3 +694,9 @@ a.cover-stage { color: inherit; text-decoration: none; cursor: pointer; display:
 /* Página /midia-kit */
 .midia-hero { padding: 2.5rem 0 1rem; }
 .midia-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1.2rem 0 0; }
+
+/* fotos extras da matéria */
+.read-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; padding: 0 1.6rem 1.2rem; max-width: 46em; }
+.read-foto { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: #eee; }
+.read-foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.read-foto:hover img { transform: scale(1.04); }

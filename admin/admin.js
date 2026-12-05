@@ -7,7 +7,7 @@ const h = (tag, attrs = {}, ...kids) => {
     if (v == null || v === false) continue;
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else if (k === "text") el.textContent = v; else el.setAttribute(k, v === true ? "" : v);
   }
-  kids.flat().forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+  kids.flat(4).forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
   return el;
 };
 let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); };
@@ -58,8 +58,8 @@ const thumbOf = v => {
 
 /* ---------- upload para o Blob ---------- */
 const slugName = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") || "arquivo";
-function pickFile(accept) {
-  return new Promise(res => { const i = $("#filePick"); i.value = ""; i.accept = accept || ""; i.onchange = () => res(i.files[0] || null); i.click(); });
+function pickFile(accept, multiple = false) {
+  return new Promise(res => { const i = $("#filePick"); i.value = ""; i.accept = accept || ""; i.multiple = multiple; i.onchange = () => res(multiple ? [...i.files] : (i.files[0] || null)); i.click(); });
 }
 /* Fotos do celular: aceita qualquer imagem da galeria (HEIC, sem extensão, muito grande)
    e converte no próprio navegador para JPG/WebP antes de enviar. */
@@ -192,8 +192,39 @@ function photoField(obj, key, lab) {
   } });
   const rm = h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Tirar foto", onclick: () => { obj[key] = ""; obj.img = ""; sel.value = ""; setDirty(); show(); } });
   show();
-  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "tools" }, up, rm), bar, prev, info,
+  const main = h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("div", { class: "tools" }, up, rm), bar, prev, info,
     h("details", {}, h("summary", { text: "ou escolher do acervo de fotos" }), sel));
+  return cur === "ARTICLES" && !("fotos" in obj) ? [main, fotosField(obj, "fotos", "Mais fotos")] : main;
+}
+function fotosField(obj, key, lab) {
+  if (!Array.isArray(obj[key])) obj[key] = [];
+  const arr = obj[key];
+  const grid = h("div", { class: "fotos-grid" });
+  const draw = () => {
+    grid.innerHTML = "";
+    if (!arr.length) grid.append(h("p", { class: "hint", text: "Nenhuma foto extra ainda." }));
+    arr.forEach((u, i) => grid.append(h("div", { class: "fotos-it" },
+      h("img", { src: absUrl(u), alt: "" }),
+      h("div", { class: "tools" },
+        h("button", { type: "button", class: "btn btn-sm btn-ghost", text: "←", title: "Mover para antes", onclick: () => { if (i) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; setDirty(); draw(); } } }),
+        h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Tirar", onclick: () => { arr.splice(i, 1); setDirty(); draw(); } })))));
+  };
+  const bar = h("div", { class: "progress", hidden: true }, h("i"));
+  const up = h("button", { type: "button", class: "btn btn-sm btn-dark", text: "+ Adicionar fotos (pode escolher várias)", onclick: async () => {
+    const files = await pickFile("image/*", true); if (!files || !files.length) return;
+    up.disabled = true; bar.hidden = false; let ok = 0;
+    for (const [k, f] of files.entries()) {
+      try {
+        up.textContent = `Enviando foto ${k + 1} de ${files.length}...`;
+        const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => { bar.firstChild.style.width = p + "%"; up.textContent = `Enviando foto ${k + 1} de ${files.length}... ${p}%`; });
+        arr.push(u); ok++; setDirty(); draw();
+      } catch (e) { toast(`Foto ${k + 1}: ${e.message}`); }
+    }
+    up.disabled = false; bar.hidden = true; up.textContent = "+ Adicionar fotos (pode escolher várias)";
+    if (ok) toast(`${ok} foto(s) enviada(s)! Agora toque em Salvar e publicar.`);
+  } });
+  draw();
+  return h("div", { class: "f" }, h("span", { class: "lab", text: lab }), h("p", { class: "hint", text: "Aparecem no fim da matéria, em grade." }), grid, h("div", { class: "tools" }, up), bar);
 }
 function primField(obj, key, lab) {
   const v = obj[key];
@@ -212,6 +243,7 @@ function field(obj, key, lab = label(key)) {
   const v = obj[key];
   if (key === "photo") return photoField(obj, key, "Foto");
   if (key === "img" && obj && "photo" in obj) return null;
+  if (key === "fotos") return fotosField(obj, key, "Mais fotos");
   if ((typeof v === "string" || v == null) && (FILE_KEY.test(key) || FILE_VAL.test(v || ""))) return fileField(obj, key, lab);
   if (isI18n(v)) {
     if (!("pt" in v)) v.pt = blank(v.en); if (!("en" in v)) v.en = blank(v.pt);
