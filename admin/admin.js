@@ -82,7 +82,7 @@ function loadImage(file) {
   });
 }
 async function toWebImage(file, type) {
-  const MAXPX = 2560;
+  const MAXPX = 2000;
   let src;
   try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { src = await loadImage(file); }
   const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
@@ -103,7 +103,7 @@ async function prepareFile(file) {
   if (isImg) {
     const web = /^image\/(jpeg|png|webp|gif)$/.test(type);
     // Imagem comum e leve: envia como está (só garante a extensão certa).
-    if (web && (type === "image/gif" || file.size <= 6 * MB)) return new File([file], withExt(file.name, type), { type });
+    if (web && (type === "image/gif" ? file.size <= 4 * MB : file.size <= 1.5 * MB)) return new File([file], withExt(file.name, type), { type });
     // HEIC/HEIF, formato desconhecido ou foto pesada: converte no navegador.
     try { return await toWebImage(file, type); }
     catch { throw new Error("Não consegui ler essa foto. Se for do iPhone (HEIC), abra a foto, toque em compartilhar e salve uma cópia em JPG — ou mude em Ajustes > Câmera > Formatos para \"Mais compatível\"."); }
@@ -111,11 +111,35 @@ async function prepareFile(file) {
   if (type === "application/pdf" || type === "video/mp4") return new File([file], withExt(file.name, type), { type });
   throw new Error("Tipo não permitido. Use foto (JPG, PNG, WebP, GIF, HEIC), PDF ou MP4.");
 }
+/* Foto: envia pelo próprio site (/api/admin/foto), com progresso e tempo-limite. */
+function sendImage(file, folder, onProgress) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/admin/foto");
+    x.withCredentials = true; x.timeout = 120000;
+    x.setRequestHeader("content-type", file.type);
+    x.setRequestHeader("x-folder", folder);
+    x.setRequestHeader("x-filename", encodeURIComponent(file.name));
+    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => {
+      let d = {}; try { d = JSON.parse(x.responseText); } catch {}
+      if (x.status === 401) return rej(new Error("Sua sessão expirou. Toque em Sair, entre de novo e envie a foto outra vez."));
+      if (x.status >= 200 && x.status < 300 && d.url) return res(d.url);
+      rej(new Error(d.error || `Não foi possível enviar (erro ${x.status}).`));
+    };
+    x.onerror = () => rej(new Error("Sem conexão. Verifique a internet e tente de novo."));
+    x.ontimeout = () => rej(new Error("O envio demorou demais. Tente de novo com Wi-Fi ou com uma foto menor."));
+    x.send(file);
+  });
+}
 async function uploadFile(file, folder, onProgress) {
+  toast("Preparando o arquivo...");
   file = await prepareFile(file);
   const isImg = /^image\//.test(file.type), isPdf = file.type === "application/pdf";
+  if (isImg && file.size <= 4 * MB) { toast("Enviando..."); return sendImage(file, folder, onProgress); }
   const max = isImg ? 15 * MB : isPdf ? 500 * MB : 300 * MB;
   if (file.size > max) throw new Error(`Arquivo grande demais (máx. ${max / MB} MB).`);
+  toast("Enviando...");
   const r = await window.BlobClient.upload(`${folder}/${slugName(file.name)}`, file, {
     access: "public", handleUploadUrl: "/api/admin/upload", multipart: file.size > 20 * MB, contentType: file.type,
     onUploadProgress: e => onProgress && onProgress(e.percentage)
@@ -160,10 +184,11 @@ function photoField(obj, key, lab) {
     const f = await pickFile("image/*"); if (!f) return;
     up.disabled = true; bar.hidden = false;
     try {
-      const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => bar.firstChild.style.width = p + "%");
-      obj.img = u; obj[key] = ""; sel.value = ""; setDirty(); show(); toast("Foto enviada. Clique em Salvar.");
-    } catch (e) { toast(e.message); }
-    up.disabled = false; bar.hidden = true;
+      up.textContent = "Preparando a foto...";
+      const u = await uploadFile(f, (cur || "geral").toLowerCase(), p => { bar.firstChild.style.width = p + "%"; up.textContent = `Enviando... ${p}%`; });
+      obj.img = u; obj[key] = ""; sel.value = ""; setDirty(); show(); toast("Foto enviada! Agora toque em Salvar e publicar.");
+    } catch (e) { toast(e.message); alert(e.message); }
+    up.disabled = false; bar.hidden = true; up.textContent = "Enviar foto do celular / computador";
   } });
   const rm = h("button", { type: "button", class: "btn btn-sm btn-danger", text: "Tirar foto", onclick: () => { obj[key] = ""; obj.img = ""; sel.value = ""; setDirty(); show(); } });
   show();
