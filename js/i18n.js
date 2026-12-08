@@ -519,6 +519,9 @@ function fixArticles(list) {
       a.readMin = Math.max(1, Math.round(b.join(" ").split(/\s+/).filter(Boolean).length / 200));
     }
     if (typeof normDate === "function") a.date = normDate(a.date) || a.date || "";
+    // matéria nova sem cor deixava o título branco sobre fundo claro (invisível)
+    if (!/^#[0-9a-f]{3,8}$/i.test(String(a.color || "").trim())) a.color = { bastidores: "#0F2A6B", desfiles: "#E3141B", blocos: "#1F8A4C", turismo: "#0E7C86", colunas: "#6B2C91" }[a.category] || "#0F2A6B";
+    if (!String(a.author || "").trim()) a.author = "Redação";
   });
   return list;
 }
