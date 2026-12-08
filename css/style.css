@@ -706,8 +706,8 @@ a.cover-stage { color: inherit; text-decoration: none; cursor: pointer; display:
 .story-art > img.img-bg, .read-art > img.img-bg, .g-tile > img.img-bg { object-fit: cover; filter: blur(18px) brightness(.75); transform: scale(1.15); }
 .story-link:hover .story-art > img.img-bg { transform: scale(1.15); }
 .story-art > img.img-full { object-fit: contain; }
-.read-art:has(> .img-full) { height: auto; background: #0d1b3e; display: flex; justify-content: center; }
+.read-art:has(> .img-full) { height: auto; width: 100%; box-sizing: border-box; background: #0d1b3e; display: flex; justify-content: center; overflow: hidden; }
 .read-art > img.img-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.read-art > img.img-full { position: relative; width: 100%; height: auto; max-height: 85vh; object-fit: contain; }
+.read-art > img.img-full { position: relative; width: auto; max-width: 100%; height: auto; max-height: 85vh; object-fit: contain; }
 .read-foto { aspect-ratio: auto; }
 .read-foto img { height: auto; display: block; }
