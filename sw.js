@@ -1,7 +1,7 @@
 /* Service worker: leitura offline (PWA)
    - Página, CSS e JS: sempre da rede (versão mais nova); o cache só é usado sem internet.
    - Imagens, fontes, bibliotecas e páginas das revistas: cache primeiro (não mudam). */
-const VERSION = "rc-v18";
+const VERSION = "rc-v19";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/fotos.js", "js/escolas.js", "js/data.js", "js/i18n.js", "js/art.js", "js/flipbook.js", "js/content.js", "js/app.js",

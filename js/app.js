@@ -105,7 +105,8 @@ function creditHTML(p, cls = "") {
 function mediaHTML(item, alt = "", { eager = false } = {}) {
   const p = photoOf(item);
   if (p) return `<img src="${esc(p.thumb)}" width="${p.mw}" height="${p.mh}" style="object-position:${esc(p.pos)}" alt="${esc(alt)}" ${eager ? "" : 'loading="lazy" '}decoding="async">`;
-  return item.img ? `<img src="${esc(item.img)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : ART.scene(item.art);
+  // foto enviada pelo painel: aparece inteira (sem corte), com a própria foto desfocada preenchendo o fundo
+  return item.img ? `<img class="img-bg" src="${esc(item.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="img-full" src="${esc(item.img)}" alt="${esc(alt)}" ${eager ? "" : 'loading="lazy" '}decoding="async">` : ART.scene(item.art);
 }
 
 function renderNews() {
