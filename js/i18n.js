@@ -498,7 +498,30 @@ let LANG = store.get("lang", (navigator.language || "pt").toLowerCase().startsWi
 /* texto fixo da interface */
 function t(key) { return (STRINGS[LANG] && STRINGS[LANG][key]) || STRINGS.pt[key] || key; }
 /* texto bilíngue vindo do conteúdo ({pt, en}) */
-function tx(obj) { if (obj == null) return ""; if (typeof obj === "string") return obj; return obj[LANG] != null ? obj[LANG] : obj.pt; }
+function tx(obj) {
+  if (obj == null) return ""; if (typeof obj === "string") return obj;
+  const empty = v => v == null || v === "" || (Array.isArray(v) && !v.filter(x => String(x).trim()).length);
+  return !empty(obj[LANG]) ? obj[LANG] : !empty(obj.pt) ? obj.pt : (obj.en ?? "");
+}
+/* Endereço da matéria a partir do título: "Dia de Beto — Placa" -> "dia-de-beto-placa" */
+function slugify(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70); }
+/* Completa o que a equipe não preencheu: endereço único, tempo de leitura, data. */
+function fixArticles(list) {
+  const seen = new Set();
+  list.forEach((a, i) => {
+    if (!a || typeof a !== "object") return;
+    const tt = a.title && typeof a.title === "object" ? (a.title.pt || a.title.en) : a.title;
+    let s = slugify(a.slug) || slugify(tt) || "materia";
+    if (seen.has(s)) { let n = 2; while (seen.has(`${s}-${n}`)) n++; s = `${s}-${n}`; }
+    seen.add(s); a.slug = s;
+    if (!(+a.readMin > 0)) {
+      const b = a.body && typeof a.body === "object" ? [].concat(a.body.pt || [], a.body.en && !(a.body.pt || []).length ? a.body.en : []) : [];
+      a.readMin = Math.max(1, Math.round(b.join(" ").split(/\s+/).filter(Boolean).length / 200));
+    }
+    if (typeof normDate === "function") a.date = normDate(a.date) || a.date || "";
+  });
+  return list;
+}
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function locale() { return LANG === "pt" ? "pt-BR" : "en-US"; }
 function money(v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v); }

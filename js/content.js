@@ -18,6 +18,7 @@ function applyContent(data) {
     const target = get();
     if (Array.isArray(target) && Array.isArray(v)) {
       if (k === "ARTICLES" || k === "EVENTS") v.forEach(it => { if (it && typeof it === "object" && "date" in it) it.date = normDate(it.date) || it.date || ""; });
+      if (k === "ARTICLES") fixArticles(v);
       target.splice(0, target.length, ...v);
     }
     else if (target && typeof target === "object" && !Array.isArray(target) && typeof v === "object" && !Array.isArray(v)) {

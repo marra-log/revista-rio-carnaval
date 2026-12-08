@@ -28,7 +28,7 @@ const SECTIONS = [
   ["Turismo e comunidade", [["ROUTES", "Roteiros", ""], ["PLACES", "Lugares do mapa", ""], ["PLACE_CATS", "Categorias do mapa", ""], ["TIPS", "Dicas", ""], ["POLL", "Enquete", ""], ["INSTA_PHOTOS", "Fotos do Instagram", "Chaves de fotos do acervo, uma por linha."]]],
   ["Site", [["PHOTOS", "Acervo de fotos (créditos)", "Cada foto tem autor e link do Flickr para o crédito."], ["CONFIG", "Configurações e contato", ""], ["__FILES", "Arquivos enviados", "Tudo o que foi enviado ao armazenamento: baixar, copiar link ou apagar."]]]
 ];
-const LABELS = { name: "Nome", fullname: "Nome completo", title: "Título", subtitle: "Subtítulo", caption: "Legenda", summary: "Resumo", body: "Texto", desc: "Descrição", description: "Descrição", text: "Texto", date: "Data", year: "Ano", img: "Imagem", image: "Imagem", logo: "Logo", cover: "Capa", pdf: "PDF", photo: "Foto do acervo", url: "Link", active: "Ativo", alt: "Texto alternativo", imgMobile: "Imagem (celular)", price: "Preço", group: "Grupo", league: "Liga", founded: "Fundação", colors: "Cores", president: "Presidente", enredo: "Enredo 2027", carnavalesco: "Carnavalesco", interprete: "Intérprete", mestreBateria: "Mestre de bateria", rainha: "Rainha de bateria", casal: "Mestre-sala e porta-bandeira", comissao: "Comissão de frente", quadra: "Quadra", site: "Site", instagram: "Instagram", source: "Fonte (link)", sourceName: "Fonte (nome)", logoCredit: "Crédito do pavilhão", parade: "Ordem de desfile", coverName: "Nome da capa", premium: "Só assinantes", soon: "Em breve", pages: "Nº de páginas (imagens)", category: "Categoria", author: "Autor", by: "Autor da foto", album: "Álbum", thumb: "Miniatura", pos: "Enquadramento", youtube: "Código do YouTube", type: "Tipo", id: "ID (sem espaços)", slug: "Endereço (slug)", color: "Cor", note: "Observação", release: "Lançamento", mag: "Revista", place: "Local", time: "Horário", address: "Endereço", phone: "Telefone", email: "E-mail", whatsapp: "WhatsApp (só números)", link: "Link" };
+const LABELS = { name: "Nome", fullname: "Nome completo", title: "Título", subtitle: "Subtítulo", caption: "Legenda", summary: "Resumo", body: "Texto", desc: "Descrição", description: "Descrição", text: "Texto", date: "Data", year: "Ano", img: "Imagem", image: "Imagem", logo: "Logo", cover: "Capa", pdf: "PDF", photo: "Foto do acervo", url: "Link", active: "Ativo", alt: "Texto alternativo", imgMobile: "Imagem (celular)", price: "Preço", group: "Grupo", league: "Liga", founded: "Fundação", colors: "Cores", president: "Presidente", enredo: "Enredo 2027", carnavalesco: "Carnavalesco", interprete: "Intérprete", mestreBateria: "Mestre de bateria", rainha: "Rainha de bateria", casal: "Mestre-sala e porta-bandeira", comissao: "Comissão de frente", quadra: "Quadra", site: "Site", instagram: "Instagram", source: "Fonte (link)", sourceName: "Fonte (nome)", logoCredit: "Crédito do pavilhão", parade: "Ordem de desfile", coverName: "Nome da capa", premium: "Só assinantes", soon: "Em breve", pages: "Nº de páginas (imagens)", category: "Categoria", author: "Autor", by: "Autor da foto", album: "Álbum", thumb: "Miniatura", pos: "Enquadramento", youtube: "Código do YouTube", type: "Tipo", id: "ID (sem espaços)", slug: "Endereço (slug)", color: "Cor", note: "Observação", release: "Lançamento", mag: "Revista", place: "Local", time: "Horário", address: "Endereço", phone: "Telefone", email: "E-mail", whatsapp: "WhatsApp (só números)", link: "Link", featured: "Destaque na página inicial" };
 const FILE_KEY = /^(img|image|logo|cover|thumb|pdf|file|banner|src|video)$/i;
 const FILE_VAL = /\.(png|jpe?g|webp|gif|pdf|mp4)(\?.*)?$/i;
 const LONG_KEY = /^(body|summary|desc|description|text|note|lead|quadra|enredo)$/i;
@@ -174,6 +174,37 @@ async function uploadFile(file, folder, onProgress) {
   return r.url;
 }
 
+/* ---------- conferência antes de salvar ----------
+   Preenche sozinho o que é técnico (endereço da matéria, tempo de leitura, data)
+   e avisa o que falta, em vez de deixar o site quebrar. */
+const slugify = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
+function prepareSection(k, list) {
+  if (!Array.isArray(list)) return "";
+  if (k === "ARTICLES") {
+    const seen = new Set();
+    for (const [i, a] of list.entries()) {
+      if (!a || typeof a !== "object") continue;
+      a.title = a.title && typeof a.title === "object" ? a.title : { pt: String(a.title || ""), en: "" };
+      const tpt = String(a.title.pt || "").trim();
+      if (!tpt) return `A notícia nº ${i + 1} está sem título. Preencha o título em Português.`;
+      let sl = slugify(a.slug) || slugify(tpt);
+      if (seen.has(sl)) { let n = 2; while (seen.has(`${sl}-${n}`)) n++; sl = `${sl}-${n}`; }
+      seen.add(sl); a.slug = sl;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || "")) a.date = new Date().toISOString().slice(0, 10);
+      const words = [].concat((a.body && a.body.pt) || []).join(" ").split(/\s+/).filter(Boolean).length;
+      if (!(+a.readMin > 0)) a.readMin = Math.max(1, Math.round(words / 200));
+      { const cats = Object.keys(SERVER.CATEGORIES || {}); if (!cats.includes(a.category)) a.category = cats.includes("bastidores") ? "bastidores" : (cats[0] || ""); }
+    }
+  }
+  if (k === "EVENTS") {
+    for (const [i, e] of list.entries()) {
+      if (!e || typeof e !== "object") continue;
+      if (e.date && !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return `O evento nº ${i + 1} está com a data em formato errado. Use o calendário.`;
+    }
+  }
+  return "";
+}
+
 /* ---------- campos ---------- */
 function fileField(obj, key, lab) {
   const val = obj[key] || "";
@@ -271,6 +302,16 @@ function field(obj, key, lab = label(key)) {
   if (key === "photo") return photoField(obj, key, "Foto");
   if (key === "img" && obj && "photo" in obj) return null;
   if (key === "fotos") return fotosField(obj, key, "Mais fotos");
+  if (cur === "ARTICLES" && (key === "slug" || key === "readMin")) {
+    return h("label", {}, key === "slug" ? "Endereço da matéria (automático)" : "Minutos de leitura (automático)",
+      h("input", { type: "text", value: obj[key] || "", readOnly: true, placeholder: "Preenchido ao salvar", style: "background:#f3f4f6;color:#666" }));
+  }
+  if (cur === "ARTICLES" && (key === "art" || key === "color")) return null;
+  if (cur === "ARTICLES" && key === "category") {
+    const C = SERVER.CATEGORIES || {};
+    return h("label", {}, "Categoria", h("select", { onchange: e => { obj[key] = e.target.value; setDirty(); } },
+      h("option", { value: "", text: "(escolha)" }), Object.entries(C).map(([id, c]) => h("option", { value: id, selected: obj[key] === id, text: (c && (c.pt || c.en)) || id }))));
+  }
   if (key === "date" && (cur === "ARTICLES" || cur === "EVENTS")) {
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : (() => { const m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(String(v || "").trim()); return m ? `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; })();
     if (iso && iso !== v) obj[key] = iso;
@@ -357,6 +398,9 @@ function open(k) {
   const save = h("button", { type: "button", class: "btn", text: "Salvar e publicar", onclick: async () => {
     try {
       if (raw) work = JSON.parse(ed.querySelector("textarea").value);
+      const prob = prepareSection(k, work);
+      if (prob) { toast(prob); alert(prob); return; }
+      if (!raw) draw();
       save.disabled = true; await api("/api/admin/content", { method: "PUT", body: JSON.stringify({ section: k, data: work }) });
       SERVER[k] = clone(work); setDirty(false); toast("Salvo. O site atualiza em até 1 minuto.");
     } catch (e) { toast(e.message.includes("JSON") ? "JSON inválido: " + e.message : e.message); }
